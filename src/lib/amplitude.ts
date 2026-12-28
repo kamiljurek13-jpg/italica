@@ -1,5 +1,6 @@
 import * as amplitude from '@amplitude/analytics-browser';
-import { sessionReplayPlugin } from '@amplitude/plugin-session-replay-browser';
+import { removeBrowserData } from './browserData';
+import { capturePostHog } from './posthog';
 
 // Stays false until the visitor agrees, so nothing is sent or queued before that.
 let started = false;
@@ -18,29 +19,12 @@ export const initAmplitude = () => {
       fileDownloads: true,
     },
   });
-  amplitude.add(sessionReplayPlugin({ sampleRate: 0.1, privacyConfig: { defaultMaskLevel: 'conservative' } }));
-};
-
-const removeStoredData = () => {
-  const host = window.location.hostname;
-  const domains = ['', `; domain=${host}`, `; domain=.${host.split('.').slice(-2).join('.')}`];
-  document.cookie
-    .split(';')
-    .map(cookie => cookie.split('=')[0].trim())
-    .filter(name => name.startsWith('AMP'))
-    .forEach(name => domains.forEach(domain => {
-      document.cookie = `${name}=; max-age=0; path=/${domain}`;
-    }));
-  [localStorage, sessionStorage].forEach(storage =>
-    Object.keys(storage).filter(key => key.startsWith('AMP')).forEach(key => storage.removeItem(key)),
-  );
 };
 
 export const stopAmplitude = () => {
   if (started) amplitude.setOptOut(true);
-  removeStoredData();
-  // The only reliable way to also end a running session recording.
-  if (started) window.location.reload();
+  removeBrowserData(['AMP']);
+  return started;
 };
 
 const trackEvent = (eventName: string, eventProperties?: Record<string, unknown>) => {
@@ -48,15 +32,21 @@ const trackEvent = (eventName: string, eventProperties?: Record<string, unknown>
   amplitude.track(eventName, eventProperties);
 };
 
+// Also sent to PostHog: the advisor's AI observability and experiments are measured against these.
+const trackInBoth = (eventName: string, eventProperties: Record<string, unknown>) => {
+  trackEvent(eventName, eventProperties);
+  capturePostHog(eventName, eventProperties);
+};
+
 export const trackGiftHelperMoodClick = (mood: string) => {
-  trackEvent('Gift Helper Mood Selected', {
+  trackInBoth('Gift Helper Mood Selected', {
     mood,
     timestamp: new Date().toISOString(),
   });
 };
 
 export const trackGiftHelperRecommendation = (mood: string, products: { id: string }[]) => {
-  trackEvent('Gift Helper Recommendation Generated', {
+  trackInBoth('Gift Helper Recommendation Generated', {
     mood,
     productCount: products.length,
     productIds: products.map(p => p.id),
@@ -66,7 +56,7 @@ export const trackGiftHelperRecommendation = (mood: string, products: { id: stri
 
 // Free text can contain personal details, so only its shape is tracked.
 export const trackGiftHelperChatMessage = (turn: number, length: number) => {
-  trackEvent('Gift Helper Chat Message Sent', {
+  trackInBoth('Gift Helper Chat Message Sent', {
     turn,
     length,
     timestamp: new Date().toISOString(),
@@ -94,11 +84,11 @@ export const trackSearchPopularClicked = (searchTerm: string) => {
 };
 
 export const trackProductViewed = (product: { id: string; name: string; category: string; price: number }) => {
-  trackEvent('Product Viewed', product);
+  trackInBoth('Product Viewed', product);
 };
 
 export const trackProductAddedToCart = (product: { id: string; name: string; category: string; price: number; quantity: number }) => {
-  trackEvent('Product Added to Cart', product);
+  trackInBoth('Product Added to Cart', product);
 };
 
 export const trackOrderCompleted = (order: {
@@ -108,7 +98,7 @@ export const trackOrderCompleted = (order: {
   itemCount: number;
   items: { id: string; name: string; price: number; quantity: number }[];
 }) => {
-  trackEvent('Order Completed', {
+  trackInBoth('Order Completed', {
     ...order,
     revenue: order.total,
   });

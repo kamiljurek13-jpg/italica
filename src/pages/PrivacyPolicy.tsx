@@ -11,9 +11,11 @@ const contactLink = <a href={`mailto:${CONTACT}`}>{CONTACT}</a>;
 const POLICIES = (
   <ul>
     <li>{ext("https://www.anthropic.com/legal/privacy", "Anthropic")}</li>
+    <li>{ext("https://openai.com/policies/privacy-policy/", "OpenAI")}</li>
     <li>{ext("https://supabase.com/privacy", "Supabase")}</li>
     <li>{ext("https://vercel.com/legal/privacy-policy", "Vercel")}</li>
     <li>{ext("https://amplitude.com/privacy", "Amplitude")}</li>
+    <li>{ext("https://posthog.com/privacy", "PostHog")}</li>
     <li>{ext("https://policies.google.com/privacy", "Google")}</li>
   </ul>
 );
@@ -21,7 +23,7 @@ const POLICIES = (
 const PL: LegalSection[] = [
   {
     heading: "W skrócie",
-    body: <p>Italica to projekt edukacyjny. <strong>Niczego nie sprzedaję.</strong> Nie ma kont, logowania, zamówień ani płatności. Strona korzysta z AI firmy Anthropic, a za Twoją zgodą zbiera dane o tym, jak jest używana.</p>,
+    body: <p>Italica to projekt edukacyjny. <strong>Niczego nie sprzedaję.</strong> Nie ma kont, logowania, zamówień ani płatności. Strona korzysta z AI firm Anthropic i OpenAI, a za Twoją zgodą zbiera dane o tym, jak jest używana.</p>,
   },
   {
     heading: "Administrator danych i kontakt",
@@ -43,13 +45,13 @@ const PL: LegalSection[] = [
   },
   {
     heading: "Wyszukiwanie produktów",
-    body: <p>Dopasowywanie produktów, także w wyszukiwarce w nagłówku, odbywa się w Supabase: model gte-small porównuje tekst zapytania z opisami produktów. Sama wyszukiwarka w nagłówku nie korzysta z Anthropic.</p>,
+    body: <p>Tekst wpisany w wyszukiwarce w nagłówku, a w doradcy fraza, którą Claude układa na podstawie rozmowy, trafia przez funkcję w Supabase do OpenAI (serwery w USA). Model text-embedding-3-small zamienia go na liczby, a Supabase porównuje je i słowa kluczowe z opisami produktów. Sama wyszukiwarka w nagłówku nie korzysta z Anthropic. Nie wpisuj w niej danych osobowych.</p>,
   },
   {
     heading: "Analityka: Amplitude",
     body: (
       <>
-        <p>Analityka włącza się dopiero po kliknięciu „Akceptuję” w okienku o cookies. Zmienisz decyzję w każdej chwili przyciskiem „Ustawienia cookies” w stopce.</p>
+        <p>Analityka włącza się dopiero po kliknięciu „Akceptuję” w okienku o cookies. Zmienisz decyzję w każdej chwili przyciskiem „Ustawienia cookies” w stopce. Korzystam z dwóch narzędzi, Amplitude i PostHog, żeby projekt nie był przywiązany do jednego.</p>
         <p>Po zgodzie Amplitude (serwery w USA) dostaje informacje o tym, jak używasz strony:</p>
         <ul>
           <li>odwiedzane podstrony i to, skąd przychodzisz,</li>
@@ -59,13 +61,25 @@ const PL: LegalSection[] = [
           <li>w czacie z doradcą tylko numer i długość wiadomości, bez treści,</li>
           <li>urządzenie, przeglądarkę i przybliżoną lokalizację na podstawie adresu IP.</li>
         </ul>
-        <p>Mniej więcej co dziesiąta sesja jest nagrywana jako odtworzenie tego, co działo się na ekranie. Tekst i pola formularzy są w nagraniach zamaskowane.</p>
       </>
     ),
   },
   {
-    heading: "Analityka: PostHog (planowany)",
-    body: <p>Docelowo analityka ma być podzielona między Amplitude i PostHog, żeby projekt nie był przywiązany do jednego narzędzia. Dziś PostHog nie jest podłączony i nie dostaje żadnych danych. Zanim zostanie włączony, opiszę tutaj, co do niego trafia.</p>,
+    heading: "Analityka: PostHog",
+    body: (
+      <>
+        <p>Po tej samej zgodzie PostHog (serwery w Unii Europejskiej) dostaje:</p>
+        <ul>
+          <li>odwiedzane podstrony i to, skąd przychodzisz,</li>
+          <li>korzystanie z doradcy: wybrany nastrój, pokazane produkty oraz numer i długość wiadomości,</li>
+          <li>dane techniczne o odpowiedziach AI w czacie: model, liczbę tokenów, czas, ewentualny błąd, język, numer wiadomości i to, czy doradca czegoś szukał, bez treści rozmowy,</li>
+          <li>oglądane produkty, dodania do koszyka i udawane zamówienia (bez danych z formularza),</li>
+          <li>urządzenie, przeglądarkę i przybliżoną lokalizację. Adresu IP PostHog nie zapisuje.</li>
+        </ul>
+        <p>Mniej więcej co dziesiąta sesja jest nagrywana jako odtworzenie tego, co działo się na ekranie. Teksty i pola formularzy są w nagraniach zamaskowane, a nagrania są przechowywane przez 30 dni.</p>
+        <p>PostHog służy też do eksperymentów: gdy jakiś prowadzę, może przydzielić Ci jeden z wariantów strony.</p>
+      </>
+    ),
   },
   {
     heading: "Hosting i czcionki",
@@ -73,7 +87,7 @@ const PL: LegalSection[] = [
   },
   {
     heading: "Co zostaje w Twojej przeglądarce",
-    body: <p>Koszyk, wybrany język, decyzja o analityce, rozmowa z doradcą, identyfikator Amplitude (także w ciasteczku, tylko po zgodzie) i pliki strony zapisane po to, żeby ładowała się szybciej. Możesz to usunąć w ustawieniach przeglądarki.</p>,
+    body: <p>Koszyk, wybrany język, decyzja o analityce, rozmowa z doradcą, identyfikatory Amplitude i PostHog (także w ciasteczkach, tylko po zgodzie) i pliki strony zapisane po to, żeby ładowała się szybciej. Możesz to usunąć w ustawieniach przeglądarki.</p>,
   },
   {
     heading: "Formularze",
@@ -88,7 +102,7 @@ const PL: LegalSection[] = [
 const EN: LegalSection[] = [
   {
     heading: "In short",
-    body: <p>Italica is an educational project. <strong>I do not sell anything.</strong> There are no accounts, sign-in, orders or payments. The site uses AI from Anthropic and, with your consent, collects data about how it is used.</p>,
+    body: <p>Italica is an educational project. <strong>I do not sell anything.</strong> There are no accounts, sign-in, orders or payments. The site uses AI from Anthropic and OpenAI and, with your consent, collects data about how it is used.</p>,
   },
   {
     heading: "Data controller and contact",
@@ -110,13 +124,13 @@ const EN: LegalSection[] = [
   },
   {
     heading: "Product search",
-    body: <p>Products are matched in Supabase, including in the header search: the gte-small model compares the text of the query with product descriptions. The header search itself does not use Anthropic.</p>,
+    body: <p>The text typed into the header search, and in the advisor the phrase that Claude writes from the conversation, is sent through a Supabase function to OpenAI (servers in the USA). The text-embedding-3-small model turns it into numbers, and Supabase compares them, along with keywords, with product descriptions. The header search itself does not use Anthropic. Do not type personal information into it.</p>,
   },
   {
     heading: "Analytics: Amplitude",
     body: (
       <>
-        <p>Analytics starts only after you click "Accept" in the cookie pop-up. You can change your mind at any time with "Cookie settings" in the footer.</p>
+        <p>Analytics starts only after you click "Accept" in the cookie pop-up. You can change your mind at any time with "Cookie settings" in the footer. I use two tools, Amplitude and PostHog, so that the project is not tied to one.</p>
         <p>Once you agree, Amplitude (servers in the USA) receives information about how you use the site:</p>
         <ul>
           <li>the pages you visit and where you came from,</li>
@@ -126,13 +140,25 @@ const EN: LegalSection[] = [
           <li>for the advisor chat only the number and length of messages, not their content,</li>
           <li>your device, browser and approximate location based on your IP address.</li>
         </ul>
-        <p>About one session in ten is recorded as a replay of what happened on screen. Text and form fields are masked in the recordings.</p>
       </>
     ),
   },
   {
-    heading: "Analytics: PostHog (planned)",
-    body: <p>Analytics is meant to be split between Amplitude and PostHog, so that the project is not tied to a single tool. PostHog is not connected today and receives no data. Before it is switched on, I will describe here what it gets.</p>,
+    heading: "Analytics: PostHog",
+    body: (
+      <>
+        <p>With the same consent, PostHog (servers in the European Union) receives:</p>
+        <ul>
+          <li>the pages you visit and where you came from,</li>
+          <li>your use of the advisor: the mood you pick, the products shown, and the number and length of your messages,</li>
+          <li>technical data about the AI replies in the chat: model, token counts, time taken, any error, language, message number and whether the advisor searched for something, without the content of the conversation,</li>
+          <li>products viewed, additions to the bag and pretend orders (without the form data),</li>
+          <li>your device, browser and approximate location. PostHog does not store your IP address.</li>
+        </ul>
+        <p>About one session in ten is recorded as a replay of what happened on screen. Text and form fields are masked in the recordings, and the recordings are kept for 30 days.</p>
+        <p>PostHog is also used for experiments: when I run one, it may assign you one of the variants of the site.</p>
+      </>
+    ),
   },
   {
     heading: "Hosting and fonts",
@@ -140,7 +166,7 @@ const EN: LegalSection[] = [
   },
   {
     heading: "What stays in your browser",
-    body: <p>The shopping bag, your language, your analytics choice, the advisor conversation, an Amplitude identifier (also in a cookie, only if you agree) and site files saved so that it loads faster. You can delete them in your browser settings.</p>,
+    body: <p>The shopping bag, your language, your analytics choice, the advisor conversation, Amplitude and PostHog identifiers (also in cookies, only if you agree) and site files saved so that it loads faster. You can delete them in your browser settings.</p>,
   },
   {
     heading: "Forms",

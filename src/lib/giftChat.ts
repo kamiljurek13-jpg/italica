@@ -1,5 +1,6 @@
 import type { Lang } from '@/context/LanguageContext';
 import type { SearchResult } from '@/hooks/useSemanticSearch';
+import { postHogHeaders } from './posthog';
 
 export interface ChatEntry {
   role: 'user' | 'assistant';
@@ -33,7 +34,7 @@ export const askGiftAdvisor = async (
 
   const res = await fetch('/api/chat', {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
+    headers: { 'Content-Type': 'application/json', ...postHogHeaders() },
     body: JSON.stringify({ messages, lang }),
   });
 

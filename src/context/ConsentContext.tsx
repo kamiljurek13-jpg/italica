@@ -1,6 +1,6 @@
 import { createContext, useContext, useState, type ReactNode } from "react";
 import { loadConsent, saveConsent, type Consent } from "@/lib/consent";
-import { initAmplitude, stopAmplitude } from "@/lib/amplitude";
+import { startAnalytics, stopAnalytics } from "@/lib/analytics";
 
 interface ConsentContextValue {
   isAsking: boolean;
@@ -16,8 +16,8 @@ export const ConsentProvider = ({ children }: { children: ReactNode }) => {
   const choose = (consent: Consent) => {
     saveConsent(consent);
     setIsAsking(false);
-    if (consent === "granted") initAmplitude();
-    else stopAmplitude();
+    if (consent === "granted") startAnalytics();
+    else stopAnalytics();
   };
 
   return (

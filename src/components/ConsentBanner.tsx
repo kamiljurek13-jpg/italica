@@ -24,8 +24,8 @@ const ConsentBanner = () => {
       </h2>
       <p className="text-sm font-light text-muted-foreground leading-relaxed mb-4">
         {t(
-          "Za Twoją zgodą Amplitude (serwery w USA) zapisze ciasteczko i zbierze dane o tym, jak używasz strony, w tym nagrania części sesji z zamaskowanym tekstem. Bez zgody strona działa tak samo.",
-          "With your consent, Amplitude (servers in the USA) will set a cookie and collect data about how you use the site, including recordings of some sessions with the text masked. Without it the site works the same.",
+          "Za Twoją zgodą Amplitude (serwery w USA) i PostHog (serwery w UE) zapiszą ciasteczka i zbiorą dane o tym, jak używasz strony. PostHog nagra też część sesji z zamaskowanym tekstem. Bez zgody strona działa tak samo.",
+          "With your consent, Amplitude (servers in the USA) and PostHog (servers in the EU) will set cookies and collect data about how you use the site. PostHog will also record some sessions with the text masked. Without it the site works the same.",
         )}{" "}
         <Link to="/privacy-policy" className="underline">
           {t("Polityka prywatności", "Privacy Policy")}

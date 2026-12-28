@@ -8,11 +8,11 @@
     "build": "vite build",
     "build:dev": "vite build --mode development",
     "lint": "eslint .",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "eval": "npm --prefix evals run eval"
   },
   "dependencies": {
     "@amplitude/analytics-browser": "^2.39.2",
-    "@amplitude/plugin-session-replay-browser": "^1.30.0",
     "@anthropic-ai/sdk": "^0.95.0",
     "@hookform/resolvers": "^3.10.0",
     "@radix-ui/react-accordion": "^1.2.11",
@@ -53,6 +53,8 @@
     "input-otp": "^1.4.2",
     "lucide-react": "^0.462.0",
     "next-themes": "^0.3.0",
+    "posthog-js": "^1.467.13",
+    "posthog-node": "^5.74.0",
     "react": "^18.3.1",
     "react-day-picker": "^8.10.1",
     "react-dom": "^18.3.1",

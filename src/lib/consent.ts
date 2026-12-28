@@ -1,12 +1,16 @@
 export type Consent = "granted" | "denied";
 
-const STORAGE_KEY = "italica_consent";
+// Renamed when PostHog joined: an earlier yes covered Amplitude only, so it is asked for again.
+const STORAGE_KEY = "italica_consent_v2";
+const OLD_STORAGE_KEY = "italica_consent";
 
 // null means the visitor has not been asked yet. Analytics stays off then.
 export const loadConsent = (): Consent | null => {
   try {
     const value = localStorage.getItem(STORAGE_KEY);
-    return value === "granted" || value === "denied" ? value : null;
+    if (value === "granted" || value === "denied") return value;
+    // An earlier refusal still holds.
+    return localStorage.getItem(OLD_STORAGE_KEY) === "denied" ? "denied" : null;
   } catch {
     return null;
   }

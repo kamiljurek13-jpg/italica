@@ -9,8 +9,9 @@ const devChatApi = (mode: string): Plugin => ({
   name: "dev-chat-api",
   apply: "serve",
   configureServer(server) {
-    const { ANTHROPIC_API_KEY } = loadEnv(mode, process.cwd(), "ANTHROPIC_");
-    if (ANTHROPIC_API_KEY) process.env.ANTHROPIC_API_KEY ??= ANTHROPIC_API_KEY;
+    // What api/chat.ts reads from the environment on Vercel.
+    const env = loadEnv(mode, process.cwd(), ["ANTHROPIC_", "VITE_PUBLIC_POSTHOG_"]);
+    for (const [name, value] of Object.entries(env)) process.env[name] ??= value;
 
     server.middlewares.use("/api/chat", async (req, res) => {
       const reply = Object.assign(res, {
