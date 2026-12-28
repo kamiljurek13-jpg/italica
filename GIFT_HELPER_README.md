@@ -189,6 +189,5 @@ In `src/lib/anthropic.ts`, adjust the prompt or fallback logic to return more/fe
 - Add more mood options
 - Include price range filtering
 - Add user preferences/history
-- Implement A/B testing for different prompts
 - Add product detail page integration
 - Create backend proxy for API security

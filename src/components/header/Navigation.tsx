@@ -3,7 +3,6 @@ import { useState, useEffect, useRef } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import ShoppingBag from "./ShoppingBag";
 import { useCart } from "@/context/CartContext";
-import { useABGroup } from "@/hooks/useABGroup";
 import { useSemanticSearch } from "@/hooks/useSemanticSearch";
 import {
   trackNavigationMenuOpened,
@@ -16,7 +15,6 @@ import {
 const Navigation = () => {
   const { totalItems } = useCart();
   const navigate = useNavigate();
-  const group = useABGroup();
   const [activeDropdown, setActiveDropdown] = useState<string | null>(null);
   const [isSearchOpen, setIsSearchOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
@@ -74,7 +72,7 @@ const Navigation = () => {
         backdropFilter: 'blur(10px)'
       }}
     >
-      <div className="flex items-center justify-between h-16 px-6">
+      <div className="flex items-center justify-between h-16 px-3 sm:px-6">
         {/* Mobile hamburger button */}
         <button
           className="lg:hidden p-2 mt-0.5 text-nav-foreground hover:text-nav-hover transition-colors duration-200"
@@ -120,38 +118,35 @@ const Navigation = () => {
         {/* Center logo */}
         <div className="absolute left-1/2 transform -translate-x-1/2">
           <Link to="/" className="block">
-            <span className="text-xl tracking-[0.3em] font-light text-foreground">ITALICA</span>
+            <span className="text-lg tracking-[0.2em] sm:text-xl sm:tracking-[0.3em] font-light text-foreground">ITALICA</span>
           </Link>
         </div>
 
         {/* Right icons */}
-        <div className="flex items-center space-x-2">
-          {group === 'B' ? (
-            <Link
-              to="/gift-helper"
-              className="p-2 text-nav-foreground hover:text-nav-hover transition-colors duration-200"
-              aria-label="Doradca prezentów"
-            >
-              <Gift className="w-5 h-5" />
-            </Link>
-          ) : (
-            <button
-              className="p-2 text-nav-foreground hover:text-nav-hover transition-colors duration-200"
-              aria-label="Szukaj"
-              onClick={() => {
-                const opening = !isSearchOpen;
-                setIsSearchOpen(opening);
-                setSearchQuery("");
-                if (opening) {
-                  trackSearchOpened();
-                }
-              }}
-            >
-              <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth="1.5" stroke="currentColor" className="w-5 h-5">
-                <path strokeLinecap="round" strokeLinejoin="round" d="m21 21-5.197-5.197m0 0A7.5 7.5 0 1 0 5.196 5.196a7.5 7.5 0 0 0 10.607 10.607Z" />
-              </svg>
-            </button>
-          )}
+        <div className="flex items-center sm:space-x-2">
+          <button
+            className="p-1.5 sm:p-2 text-nav-foreground hover:text-nav-hover transition-colors duration-200"
+            aria-label="Szukaj"
+            onClick={() => {
+              const opening = !isSearchOpen;
+              setIsSearchOpen(opening);
+              setSearchQuery("");
+              if (opening) {
+                trackSearchOpened();
+              }
+            }}
+          >
+            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth="1.5" stroke="currentColor" className="w-5 h-5">
+              <path strokeLinecap="round" strokeLinejoin="round" d="m21 21-5.197-5.197m0 0A7.5 7.5 0 1 0 5.196 5.196a7.5 7.5 0 0 0 10.607 10.607Z" />
+            </svg>
+          </button>
+          <Link
+            to="/gift-helper"
+            className="p-1.5 sm:p-2 text-nav-foreground hover:text-nav-hover transition-colors duration-200"
+            aria-label="Doradca prezentów"
+          >
+            <Gift className="w-5 h-5" />
+          </Link>
           <button 
             className="hidden lg:block p-2 text-nav-foreground hover:text-nav-hover transition-colors duration-200"
             aria-label="Ulubione"
@@ -162,7 +157,7 @@ const Navigation = () => {
             </svg>
           </button>
           <button 
-            className="p-2 text-nav-foreground hover:text-nav-hover transition-colors duration-200 relative"
+            className="p-1.5 sm:p-2 text-nav-foreground hover:text-nav-hover transition-colors duration-200 relative"
             aria-label="Koszyk"
             onClick={() => setIsShoppingBagOpen(true)}
           >
@@ -205,8 +200,8 @@ const Navigation = () => {
         </div>
       )}
 
-      {/* Search overlay — Group A only */}
-      {group === 'A' && isSearchOpen && (
+      {/* Search overlay */}
+      {isSearchOpen && (
         <div className="absolute top-full left-0 right-0 bg-nav border-b border-border z-50">
           <div className="px-6 py-8">
             <div className="max-w-2xl mx-auto">

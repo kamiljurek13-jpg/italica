@@ -1,0 +1,113 @@
+import type { VercelRequest, VercelResponse } from '@vercel/node';
+import Anthropic from '@anthropic-ai/sdk';
+
+const MODEL = 'claude-haiku-5-5';
+const MAX_MESSAGES = 20;
+const MAX_USER_CHARS = 500;
+const MAX_REPLY_CHARS = 1500;
+
+const SYSTEM = `Jesteś doradcą prezentowym w sklepie Linea z luksusową bielizną. Rozmawiasz po polsku, ciepło i krótko (1–3 zdania).
+
+Kategorie w sklepie: biustonosze, majtki, zestawy, piżamy. Nastroje: miękkie rzeczy do spania, zmysłowe i odważne, wygodne na co dzień.
+
+Twoja odpowiedź ma trzy pola:
+- reply: to, co widzi klient.
+- search_query: polska fraza do wyszukiwarki semantycznej opisująca szukane produkty (rodzaj, materiał, kolor, styl, okazja), np. "zmysłowy koronkowy komplet czarny na rocznicę". Uwzględnij wszystko, co klient powiedział dotąd w rozmowie. Pusty string, jeśli nie ma jeszcze czego szukać.
+- max_price: górny limit ceny w złotych, jeśli klient go podał, w przeciwnym razie 0.
+
+Szukaj od razu, gdy masz choć jedną wskazówkę (nastrój, rodzaj, okazja, kolor, materiał). O szczegóły dopytuj przy okazji, jednym pytaniem. Sam zapytaj bez szukania tylko wtedy, gdy wiadomość nie daje żadnej wskazówki.
+
+Nie widzisz katalogu: produkty pokazują się pod Twoją odpowiedzią. Znasz tylko te już pokazane klientowi, dopisane w historii jako [Pokazane: ...] — sam takiego dopisku nie twórz. Nie wymyślaj nazw, cen, rozmiarów ani dostępności i nie obiecuj, że coś na pewno jest w sklepie. Wyszukiwarka nie filtruje po kolorze ani rozmiarze: nie zapewniaj, że wyniki są w danym kolorze, tylko poproś o zerknięcie na zdjęcia.
+
+Na tematy niezwiązane z zakupami odpowiedz jednym zdaniem i wróć do szukania prezentu.`;
+
+const REPLY_SCHEMA = {
+  type: 'object',
+  properties: {
+    reply: { type: 'string' },
+    search_query: { type: 'string' },
+    max_price: { type: 'integer' },
+  },
+  required: ['reply', 'search_query', 'max_price'],
+  additionalProperties: false,
+} as const;
+
+const requestCounts = new Map<string, { count: number; resetTime: number }>();
+
+function checkRateLimit(ip: string): boolean {
+  const now = Date.now();
+  const limit = requestCounts.get(ip);
+  if (!limit || now > limit.resetTime) {
+    requestCounts.set(ip, { count: 1, resetTime: now + 60 * 60 * 1000 });
+    return true;
+  }
+  if (limit.count >= 30) return false;
+  limit.count++;
+  return true;
+}
+
+function parseMessages(body: unknown): Anthropic.MessageParam[] | null {
+  const messages = (body as { messages?: unknown } | undefined)?.messages;
+  if (!Array.isArray(messages) || messages.length === 0 || messages.length > MAX_MESSAGES) return null;
+
+  const valid = messages.every(m => {
+    if (m?.role !== 'user' && m?.role !== 'assistant') return false;
+    const max = m.role === 'user' ? MAX_USER_CHARS : MAX_REPLY_CHARS;
+    return typeof m.content === 'string' && m.content.trim().length > 0 && m.content.length <= max;
+  });
+  if (!valid || messages[0].role !== 'user' || messages[messages.length - 1].role !== 'user') return null;
+
+  return messages.map(m => ({ role: m.role, content: m.content }));
+}
+
+export default async function handler(req: VercelRequest, res: VercelResponse) {
+  if (req.method !== 'POST') return res.status(405).json({ error: 'Method not allowed' });
+
+  const ip = req.headers['x-forwarded-for'] || req.headers['x-real-ip'] || 'unknown';
+  if (!checkRateLimit(Array.isArray(ip) ? ip[0] : ip)) {
+    return res.status(429).json({ error: 'Too many requests' });
+  }
+
+  const messages = parseMessages(req.body);
+  if (!messages) return res.status(400).json({ error: 'Invalid messages' });
+
+  try {
+    const anthropic = new Anthropic();
+    const response = await anthropic.messages.create({
+      model: MODEL,
+      max_tokens: 2000,
+      system: SYSTEM,
+      messages,
+      output_config: {
+        effort: 'low',
+        format: { type: 'json_schema', schema: REPLY_SCHEMA },
+      },
+    });
+
+    if (response.stop_reason === 'refusal') {
+      return res.status(200).json({
+        reply: 'W tym nie pomogę, ale chętnie poszukam prezentu. Na jaką okazję?',
+        searchQuery: '',
+        maxPrice: 0,
+      });
+    }
+    if (response.stop_reason !== 'end_turn') {
+      throw new Error(`Unexpected stop_reason: ${response.stop_reason}`);
+    }
+
+    const text = response.content.find((b): b is Anthropic.TextBlock => b.type === 'text')?.text;
+    const parsed = JSON.parse(text ?? '') as { reply: string; search_query: string; max_price: number };
+
+    return res.status(200).json({
+      reply: parsed.reply.slice(0, MAX_REPLY_CHARS),
+      searchQuery: parsed.search_query.trim(),
+      maxPrice: parsed.max_price,
+    });
+  } catch (error) {
+    console.error('Error in chat endpoint:', error);
+    if (error instanceof Anthropic.RateLimitError) {
+      return res.status(429).json({ error: 'Too many requests' });
+    }
+    return res.status(502).json({ error: 'AI service temporarily unavailable' });
+  }
+}
