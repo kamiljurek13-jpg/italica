@@ -1,3 +1,4 @@
+import type { Lang } from '@/context/LanguageContext';
 import type { SearchResult } from '@/hooks/useSemanticSearch';
 
 export interface ChatEntry {
@@ -25,6 +26,7 @@ const toMessage = ({ role, content, products }: ChatEntry) => {
 
 export const askGiftAdvisor = async (
   history: ChatEntry[],
+  lang: Lang,
 ): Promise<{ reply: string; searchQuery: string; maxPrice: number }> => {
   const recent = history.slice(-MAX_MESSAGES);
   const messages = recent.slice(recent.findIndex(m => m.role === 'user')).map(toMessage);
@@ -32,7 +34,7 @@ export const askGiftAdvisor = async (
   const res = await fetch('/api/chat', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ messages }),
+    body: JSON.stringify({ messages, lang }),
   });
 
   if (!res.ok) throw new ChatError(res.status);

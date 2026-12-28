@@ -2,11 +2,14 @@ import { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { useProducts } from '@/hooks/useProducts';
 import type { Product } from '@/types/product';
+import { useLanguage } from "@/context/LanguageContext";
+import { categoryLabel } from "@/lib/categories";
 
 const HERO_CATEGORIES = ['biustonosze', 'piżamy', 'zestawy'] as const;
 const INTERVAL_MS = 5000;
 
 const HeroCarousel = () => {
+  const { t, lang } = useLanguage();
   const [current, setCurrent] = useState(0);
   const { data: allProducts = [] } = useProducts();
 
@@ -42,7 +45,7 @@ const HeroCarousel = () => {
             className="w-full h-full object-cover transition-opacity duration-500"
           />
           <div className="absolute bottom-0 left-0 right-0 p-6 bg-gradient-to-t from-black/50 to-transparent text-white">
-            <p className="text-sm font-light capitalize">{product.category}</p>
+            <p className="text-sm font-light capitalize">{categoryLabel(product.category, lang)}</p>
             <h3 className="text-2xl font-serif font-light">{product.name}</h3>
             <p className="text-lg">{product.price} zł</p>
           </div>
@@ -54,7 +57,7 @@ const HeroCarousel = () => {
             key={i}
             onClick={() => setCurrent(i)}
             className={`w-2 h-2 rounded-full transition-colors ${i === current ? 'bg-foreground' : 'bg-muted-foreground/30'}`}
-            aria-label={`Slajd ${i + 1}`}
+            aria-label={`${t("Slajd", "Slide")} ${i + 1}`}
           />
         ))}
       </div>

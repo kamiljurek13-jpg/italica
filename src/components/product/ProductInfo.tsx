@@ -14,6 +14,8 @@ import { useCart } from "@/context/CartContext";
 import { toast } from "sonner";
 import { useProduct } from "@/hooks/useProduct";
 import { trackProductAddedToCart } from "@/lib/amplitude";
+import { useLanguage } from "@/context/LanguageContext";
+import { categoryLabel } from "@/lib/categories";
 
 const BRA_BANDS = ["50", "55", "60", "65", "70", "75", "80", "85", "90"];
 const BRA_CUPS = ["A", "B", "C", "D", "E", "F", "G"];
@@ -23,6 +25,7 @@ const selectClass =
   "h-10 px-3 text-sm font-light border border-border bg-background text-foreground focus:outline-none focus:border-foreground appearance-none cursor-pointer";
 
 const ProductInfo = () => {
+  const { t, lang } = useLanguage();
   const { productId } = useParams<{ productId: string }>();
   const { addToCart } = useCart();
   const [quantity, setQuantity] = useState(1);
@@ -62,7 +65,7 @@ const ProductInfo = () => {
   const handleAddToCart = () => {
     if (!product) return;
     if (!effectiveSize) {
-      toast.error("Wybierz rozmiar przed dodaniem do koszyka");
+      toast.error(t("Wybierz rozmiar przed dodaniem do koszyka", "Choose a size before adding to your bag"));
       return;
     }
 
@@ -80,13 +83,13 @@ const ProductInfo = () => {
 
     trackProductAddedToCart({ id: product.id, name: product.name, category: product.category, price: product.price, quantity });
 
-    toast.success(`${product.name} dodano do koszyka!`, {
-      description: `Rozmiar: ${effectiveSize}, Ilość: ${quantity}`,
+    toast.success(`${product.name} ${t("dodano do koszyka!", "added to your bag!")}`, {
+      description: `${t("Rozmiar", "Size")}: ${effectiveSize}, ${t("Ilość", "Quantity")}: ${quantity}`,
     });
   };
 
   if (!product) {
-    return <div>Produkt nie znaleziony</div>;
+    return <div>{t("Produkt nie znaleziony", "Product not found")}</div>;
   }
 
   return (
@@ -97,13 +100,13 @@ const ProductInfo = () => {
           <BreadcrumbList>
             <BreadcrumbItem>
               <BreadcrumbLink asChild>
-                <Link to="/">Strona główna</Link>
+                <Link to="/">{t("Strona główna", "Home")}</Link>
               </BreadcrumbLink>
             </BreadcrumbItem>
             <BreadcrumbSeparator />
             <BreadcrumbItem>
               <BreadcrumbLink asChild>
-                <Link to={`/category/${product.category}`}>{product.category}</Link>
+                <Link to={`/category/${product.category}`}>{categoryLabel(product.category, lang)}</Link>
               </BreadcrumbLink>
             </BreadcrumbItem>
             <BreadcrumbSeparator />
@@ -118,7 +121,7 @@ const ProductInfo = () => {
       <div className="space-y-2">
         <div className="flex justify-between items-start">
           <div>
-            <p className="text-sm font-light text-muted-foreground mb-1 capitalize">{product.category}</p>
+            <p className="text-sm font-light text-muted-foreground mb-1 capitalize">{categoryLabel(product.category, lang)}</p>
             <h1 className="text-2xl md:text-3xl font-light text-foreground">{product.name}</h1>
           </div>
           <div className="text-right">
@@ -131,18 +134,18 @@ const ProductInfo = () => {
       <div className="space-y-4 py-4 border-b border-border">
         {product.color && (
           <div className="space-y-2">
-            <h3 className="text-sm font-light text-foreground">Kolor</h3>
+            <h3 className="text-sm font-light text-foreground">{t("Kolor", "Colour")}</h3>
             <p className="text-sm font-light text-muted-foreground capitalize">{product.color}</p>
           </div>
         )}
 
         <div className="space-y-3">
-          <h3 className="text-sm font-light text-foreground">Rozmiar</h3>
+          <h3 className="text-sm font-light text-foreground">{t("Rozmiar", "Size")}</h3>
 
           {isBra ? (
             <div className="flex gap-3">
               <div className="flex flex-col gap-1">
-                <label className="text-xs font-light text-muted-foreground">Obwód (cm)</label>
+                <label className="text-xs font-light text-muted-foreground">{t("Obwód (cm)", "Band (cm)")}</label>
                 <select
                   value={braBand}
                   onChange={e => handleBraChange(e.target.value, braCup)}
@@ -154,7 +157,7 @@ const ProductInfo = () => {
                 </select>
               </div>
               <div className="flex flex-col gap-1">
-                <label className="text-xs font-light text-muted-foreground">Miseczka</label>
+                <label className="text-xs font-light text-muted-foreground">{t("Miseczka", "Cup")}</label>
                 <select
                   value={braCup}
                   onChange={e => handleBraChange(braBand, e.target.value)}
@@ -188,13 +191,13 @@ const ProductInfo = () => {
         {/* Custom size — for all categories */}
         <div className="space-y-2 pt-1">
           <p className="text-xs font-light text-muted-foreground">
-            Nie znalazłaś swojego rozmiaru? Nie ma problemu — wpisz czego potrzebujesz i załatwimy to.
+            {t("Nie znalazłaś swojego rozmiaru? Nie ma problemu — wpisz czego potrzebujesz i załatwimy to.", "Can't find your size? No problem, type what you need and we will sort it out.")}
           </p>
           <input
             type="text"
             value={customSize}
             onChange={e => handleCustomSize(e.target.value)}
-            placeholder={isBra ? "np. 85DD, 70H" : "np. XL długi, 42/44"}
+            placeholder={isBra ? t("np. 85DD, 70H", "e.g. 85DD, 70H") : t("np. XL długi, 42/44", "e.g. XL long, 42/44")}
             className="h-10 w-full px-3 text-sm font-light border border-border bg-background text-foreground placeholder:text-muted-foreground/50 focus:outline-none focus:border-foreground"
           />
         </div>
@@ -203,7 +206,7 @@ const ProductInfo = () => {
       {/* Quantity and Add to Cart */}
       <div className="space-y-4">
         <div className="flex items-center gap-4">
-          <span className="text-sm font-light text-foreground">Ilość</span>
+          <span className="text-sm font-light text-foreground">{t("Ilość", "Quantity")}</span>
           <div className="flex items-center border border-border">
             <Button
               variant="ghost"
@@ -231,7 +234,7 @@ const ProductInfo = () => {
           onClick={handleAddToCart}
           className="w-full h-12 bg-foreground text-background hover:bg-foreground/90 font-light rounded-none"
         >
-          Dodaj do koszyka
+          {t("Dodaj do koszyka", "Add to bag")}
         </Button>
       </div>
     </div>

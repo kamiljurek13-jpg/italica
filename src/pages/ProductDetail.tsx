@@ -16,8 +16,11 @@ import {
   BreadcrumbPage,
   BreadcrumbSeparator
 } from "@/components/ui/breadcrumb";
+import { useLanguage } from "@/context/LanguageContext";
+import { categoryLabel } from "@/lib/categories";
 
 const ProductDetail = () => {
+  const { t, lang } = useLanguage();
   const { productId } = useParams();
   const { data: product, isLoading } = useProduct(productId);
 
@@ -52,13 +55,13 @@ const ProductDetail = () => {
               <BreadcrumbList>
                 <BreadcrumbItem>
                   <BreadcrumbLink asChild>
-                    <Link to="/">Home</Link>
+                    <Link to="/">{t("Strona główna", "Home")}</Link>
                   </BreadcrumbLink>
                 </BreadcrumbItem>
                 <BreadcrumbSeparator />
                 <BreadcrumbItem>
                   <BreadcrumbLink asChild>
-                    <Link to={`/category/${product?.category}`}>{product?.category}</Link>
+                    <Link to={`/category/${product?.category}`}>{categoryLabel(product?.category ?? '', lang)}</Link>
                   </BreadcrumbLink>
                 </BreadcrumbItem>
                 <BreadcrumbSeparator />
@@ -73,7 +76,7 @@ const ProductDetail = () => {
             <div className="w-full aspect-square overflow-hidden">
               <img
                 src={product?.image_url}
-                alt={product?.name ?? 'Product image'}
+                alt={product?.name ?? t('Zdjęcie produktu', 'Product image')}
                 className="w-full h-full object-cover"
               />
             </div>
@@ -87,7 +90,7 @@ const ProductDetail = () => {
 
         <section className="w-full mt-16 lg:mt-24">
           <div className="mb-4 px-6">
-            <h2 className="text-sm font-light text-foreground">You might also like</h2>
+            <h2 className="text-sm font-light text-foreground">{t("Może Ci się spodobać", "You might also like")}</h2>
           </div>
           <ProductCarousel />
         </section>

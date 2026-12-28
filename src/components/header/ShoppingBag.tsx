@@ -2,6 +2,8 @@ import { X, Minus, Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Link } from "react-router-dom";
 import { useCart } from "@/context/CartContext";
+import { useLanguage } from "@/context/LanguageContext";
+import { categoryLabel } from "@/lib/categories";
 
 interface ShoppingBagProps {
   isOpen: boolean;
@@ -10,6 +12,7 @@ interface ShoppingBagProps {
 }
 
 const ShoppingBag = ({ isOpen, onClose, onViewFavorites }: ShoppingBagProps) => {
+  const { t, lang } = useLanguage();
   const { items: cartItems, updateQuantity, removeFromCart, totalPrice } = useCart();
   
   if (!isOpen) return null;
@@ -26,11 +29,11 @@ const ShoppingBag = ({ isOpen, onClose, onViewFavorites }: ShoppingBagProps) => 
       <div className="absolute right-0 top-0 h-screen w-96 bg-background border-l border-border animate-slide-in-right flex flex-col">
         {/* Header */}
         <div className="flex items-center justify-between p-6 border-b border-border">
-          <h2 className="text-lg font-light text-foreground">Koszyk</h2>
+          <h2 className="text-lg font-light text-foreground">{t("Koszyk", "Shopping bag")}</h2>
           <button
             onClick={onClose}
             className="p-2 text-foreground hover:text-muted-foreground transition-colors"
-            aria-label="Zamknij"
+            aria-label={t("Zamknij", "Close")}
           >
             <X size={20} />
           </button>
@@ -48,7 +51,7 @@ const ShoppingBag = ({ isOpen, onClose, onViewFavorites }: ShoppingBagProps) => 
                 <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth="1.5" stroke="currentColor" className="w-5 h-5">
                   <path strokeLinecap="round" strokeLinejoin="round" d="M21 8.25c0-2.485-2.099-4.5-4.688-4.5-1.935 0-3.597 1.126-4.312 2.733-.715-1.607-2.377-2.733-4.313-2.733C5.1 3.75 3 5.765 3 8.25c0 7.22 9 12 9 12s9-4.78 9-12Z" />
                 </svg>
-                <span className="text-sm font-light">Zobacz ulubione</span>
+                <span className="text-sm font-light">{t("Zobacz ulubione", "View favourites")}</span>
               </button>
             </div>
           )}
@@ -56,8 +59,8 @@ const ShoppingBag = ({ isOpen, onClose, onViewFavorites }: ShoppingBagProps) => 
           {cartItems.length === 0 ? (
             <div className="flex-1 flex items-center justify-center">
               <p className="text-muted-foreground text-sm text-center">
-                Twój koszyk jest pusty.<br />
-                Kontynuuj zakupy, aby dodać produkty.
+                {t("Twój koszyk jest pusty.", "Your bag is empty.")}<br />
+                {t("Kontynuuj zakupy, aby dodać produkty.", "Continue shopping to add products.")}
               </p>
             </div>
           ) : (
@@ -76,9 +79,9 @@ const ShoppingBag = ({ isOpen, onClose, onViewFavorites }: ShoppingBagProps) => 
                     <div className="flex-1">
                       <div className="flex justify-between items-start mb-2">
                         <div>
-                          <p className="text-sm font-light text-muted-foreground capitalize">{item.category}</p>
+                          <p className="text-sm font-light text-muted-foreground capitalize">{categoryLabel(item.category, lang)}</p>
                           <h3 className="text-sm font-medium text-foreground">{item.name}</h3>
-                          <p className="text-xs text-muted-foreground">Rozmiar: {item.size}</p>
+                          <p className="text-xs text-muted-foreground">{t("Rozmiar", "Size")}: {item.size}</p>
                         </div>
                         <p className="text-sm font-light text-foreground">{item.price} zł</p>
                       </div>
@@ -87,7 +90,7 @@ const ShoppingBag = ({ isOpen, onClose, onViewFavorites }: ShoppingBagProps) => 
                           <button 
                             onClick={() => updateQuantity(item.id, item.size, item.quantity - 1)}
                             className="p-2 hover:bg-muted/50 transition-colors"
-                            aria-label="Zmniejsz ilość"
+                            aria-label={t("Zmniejsz ilość", "Decrease quantity")}
                           >
                             <Minus size={14} />
                           </button>
@@ -97,7 +100,7 @@ const ShoppingBag = ({ isOpen, onClose, onViewFavorites }: ShoppingBagProps) => 
                           <button 
                             onClick={() => updateQuantity(item.id, item.size, item.quantity + 1)}
                             className="p-2 hover:bg-muted/50 transition-colors"
-                            aria-label="Zwiększ ilość"
+                            aria-label={t("Zwiększ ilość", "Increase quantity")}
                           >
                             <Plus size={14} />
                           </button>
@@ -106,7 +109,7 @@ const ShoppingBag = ({ isOpen, onClose, onViewFavorites }: ShoppingBagProps) => 
                           onClick={() => removeFromCart(item.id, item.size)}
                           className="text-xs text-muted-foreground hover:text-foreground transition-colors ml-2"
                         >
-                          Usuń
+                          {t("Usuń", "Remove")}
                         </button>
                       </div>
                     </div>
@@ -117,12 +120,12 @@ const ShoppingBag = ({ isOpen, onClose, onViewFavorites }: ShoppingBagProps) => 
               {/* Subtotal and checkout */}
               <div className="border-t border-border pt-6 space-y-4">
                 <div className="flex justify-between items-center">
-                  <span className="text-sm font-light text-foreground">Suma częściowa</span>
+                  <span className="text-sm font-light text-foreground">{t("Suma częściowa", "Subtotal")}</span>
                   <span className="text-sm font-medium text-foreground">{totalPrice.toLocaleString('pl-PL', { minimumFractionDigits: 2 })} zł</span>
                 </div>
                 
                 <p className="text-xs text-muted-foreground">
-                  Wysyłka i podatki obliczane przy kasie
+                  {t("Wysyłka i podatki obliczane przy kasie", "Shipping and taxes calculated at checkout")}
                 </p>
                 
                 <Button 
@@ -132,7 +135,7 @@ const ShoppingBag = ({ isOpen, onClose, onViewFavorites }: ShoppingBagProps) => 
                   onClick={onClose}
                 >
                   <Link to="/checkout">
-                    Przejdź do kasy
+                    {t("Przejdź do kasy", "Proceed to checkout")}
                   </Link>
                 </Button>
                 
@@ -144,7 +147,7 @@ const ShoppingBag = ({ isOpen, onClose, onViewFavorites }: ShoppingBagProps) => 
                   asChild
                 >
                   <Link to="/category/all">
-                    Kontynuuj zakupy
+                    {t("Kontynuuj zakupy", "Continue shopping")}
                   </Link>
                 </Button>
               </div>

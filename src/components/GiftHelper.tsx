@@ -8,31 +8,35 @@ import { getProductRecommendations, searchProducts } from '@/lib/anthropic';
 import { askGiftAdvisor, ChatError, type ChatEntry } from '@/lib/giftChat';
 import type { SearchResult } from '@/hooks/useSemanticSearch';
 import { trackGiftHelperChatMessage, trackGiftHelperMoodClick, trackGiftHelperRecommendation } from '@/lib/amplitude';
+import { useLanguage } from "@/context/LanguageContext";
 
 type Mood = 'sleepy' | 'sexy' | 'daily';
 
 const moodConfig = {
   sleepy: {
     icon: Moon,
-    label: 'Sleep',
-    description: 'Miękkie, wygodne rzeczy do spania',
+    label: { pl: 'Sleep', en: 'Sleep' },
+    description: { pl: 'Miękkie, wygodne rzeczy do spania', en: 'Soft, comfortable things to sleep in' },
     color: 'bg-blue-500 hover:bg-blue-600',
   },
   sexy: {
     icon: Flame,
-    label: 'Sexy',
-    description: 'Odważne, przyciągające wzrok',
+    label: { pl: 'Sexy', en: 'Sexy' },
+    description: { pl: 'Odważne, przyciągające wzrok', en: 'Bold and eye-catching' },
     color: 'bg-red-500 hover:bg-red-600',
   },
   daily: {
     icon: Coffee,
-    label: 'Na codzień',
-    description: 'Wygodne, zapominasz że masz na sobie',
+    label: { pl: 'Na co dzień', en: 'Everyday' },
+    description: { pl: 'Wygodne, zapominasz że masz na sobie', en: 'So comfortable you forget you have it on' },
     color: 'bg-amber-500 hover:bg-amber-600',
   },
 };
 
-const ProductCards = ({ products }: { products: SearchResult[] }) => (
+const ProductCards = ({ products }: { products: SearchResult[] }) => {
+  const { t } = useLanguage();
+
+  return (
   <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
     {products.map((product) => (
       <Card key={product.id} className="overflow-hidden hover:shadow-lg transition-shadow">
@@ -54,7 +58,7 @@ const ProductCards = ({ products }: { products: SearchResult[] }) => (
             </span>
             <Link to={`/product/${product.id}`}>
               <Button variant="outline" size="sm">
-                Zobacz szczegóły
+                {t("Zobacz szczegóły", "View details")}
               </Button>
             </Link>
           </div>
@@ -62,7 +66,8 @@ const ProductCards = ({ products }: { products: SearchResult[] }) => (
       </Card>
     ))}
   </div>
-);
+  );
+};
 
 const STORAGE_KEY = 'italica_gift_chat';
 
@@ -78,12 +83,13 @@ const loadEntries = (): ChatEntry[] => {
 type Request = { mood: Mood } | { text: string };
 
 const GiftHelper = () => {
-  // Kept for the tab's lifetime so that "Zobacz szczegóły" and back does not lose the conversation.
+  const { t, lang } = useLanguage();
+  // Kept for the tab's lifetime so that t("Zobacz szczegóły", "View details") and back does not lose the conversation.
   const [entries, setEntries] = useState<ChatEntry[]>(loadEntries);
   const [selectedMood, setSelectedMood] = useState<Mood | null>(null);
   const [input, setInput] = useState('');
   const [loading, setLoading] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<'limit' | 'failed' | null>(null);
   const [failed, setFailed] = useState<Request | null>(null);
 
   const lastQuestionRef = useRef<HTMLDivElement>(null);
@@ -105,12 +111,15 @@ const GiftHelper = () => {
       trackGiftHelperRecommendation(request.mood, products);
       return {
         role: 'assistant',
-        content: `Oto propozycje na nastrój ${moodConfig[request.mood].label}. Jeśli chcesz coś doprecyzować — okazję, fason albo budżet — napisz w polu na górze.`,
+        content: t(
+          `Oto propozycje na nastrój ${moodConfig[request.mood].label.pl}. Jeśli chcesz coś doprecyzować — okazję, fason albo budżet — napisz w polu na górze.`,
+          `Here are some ideas for the ${moodConfig[request.mood].label.en} mood. To narrow them down by occasion, cut or budget, type in the box at the top.`,
+        ),
         products,
       };
     }
 
-    const { reply, searchQuery, maxPrice } = await askGiftAdvisor(history);
+    const { reply, searchQuery, maxPrice } = await askGiftAdvisor(history, lang);
     if (!searchQuery) return { role: 'assistant', content: reply };
 
     const products = await searchProducts(searchQuery, maxPrice);
@@ -119,7 +128,7 @@ const GiftHelper = () => {
       role: 'assistant',
       content: products.length
         ? reply
-        : `${reply}\n\nNa razie nic nie pasuje — spróbuj opisać to inaczej lub zmienić budżet.`,
+        : `${reply}\n\n${t('Na razie nic nie pasuje — spróbuj opisać to inaczej lub zmienić budżet.', 'Nothing matches yet. Try describing it differently or changing the budget.')}`,
       products,
     };
   };
@@ -136,11 +145,7 @@ const GiftHelper = () => {
       setEntries([...history, entry]);
     } catch (err) {
       console.error('Gift Helper error:', err);
-      setError(
-        err instanceof ChatError && err.status === 429
-          ? 'Za dużo wiadomości naraz. Spróbuj za godzinę albo wybierz nastrój.'
-          : 'Nie udało się pobrać odpowiedzi. Spróbuj ponownie.',
-      );
+      setError(err instanceof ChatError && err.status === 429 ? 'limit' : 'failed');
       setFailed(request);
     } finally {
       setLoading(false);
@@ -153,7 +158,7 @@ const GiftHelper = () => {
     if (loading) return;
     setSelectedMood(mood);
     trackGiftHelperMoodClick(mood);
-    run({ mood }, [...entries, { role: 'user', content: `Nastrój: ${moodConfig[mood].label}` }]);
+    run({ mood }, [...entries, { role: 'user', content: `${t('Nastrój', 'Mood')}: ${t(moodConfig[mood].label.pl, moodConfig[mood].label.en)}` }]);
   };
 
   const handleSubmit = (e: FormEvent) => {
@@ -179,10 +184,10 @@ const GiftHelper = () => {
         <div className="text-center mb-12">
           <div className="flex items-center justify-center gap-2 mb-4">
             <Gift className="w-8 h-8 text-primary" />
-            <h2 className="text-4xl font-serif font-light">Doradca Prezentów</h2>
+            <h2 className="text-4xl font-serif font-light">{t("Doradca Prezentów", "Gift Advisor")}</h2>
           </div>
           <p className="text-lg text-muted-foreground max-w-2xl mx-auto">
-            Opisz własnymi słowami, czego szukasz, albo wybierz nastrój
+            {t("Opisz własnymi słowami, czego szukasz, albo wybierz nastrój", "Describe what you're looking for in your own words, or pick a mood")}
           </p>
         </div>
 
@@ -191,12 +196,12 @@ const GiftHelper = () => {
             value={input}
             onChange={e => setInput(e.target.value)}
             maxLength={500}
-            aria-label="Napisz do doradcy"
-            placeholder="np. coś na rocznicę, z koronką, do 300 zł"
+            aria-label={t("Napisz do doradcy", "Message the advisor")}
+            placeholder={t("np. coś na rocznicę, z koronką, do 300 zł", "e.g. something for an anniversary, with lace, under 300 zł")}
           />
           <Button type="submit" disabled={loading || !input.trim()}>
             <Send className="w-4 h-4 mr-2" />
-            Wyślij
+            {t("Wyślij", "Send")}
           </Button>
         </form>
 
@@ -221,9 +226,9 @@ const GiftHelper = () => {
                       <Icon className="w-8 h-8" />
                     </div>
                   </div>
-                  <CardTitle className="text-2xl font-serif">{config.label}</CardTitle>
+                  <CardTitle className="text-2xl font-serif">{config.label[lang]}</CardTitle>
                   <CardDescription className="text-base">
-                    {config.description}
+                    {config.description[lang]}
                   </CardDescription>
                 </CardHeader>
               </Card>
@@ -255,16 +260,20 @@ const GiftHelper = () => {
           {loading && (
             <div className="flex items-center gap-3 mb-6 text-muted-foreground">
               <Loader2 className="w-5 h-5 animate-spin text-primary" />
-              <p>Szukamy idealnych produktów dla Ciebie...</p>
+              <p>{t("Szukamy idealnych produktów dla Ciebie...", "Finding the perfect pieces for you...")}</p>
             </div>
           )}
 
           {error && (
             <div className="flex flex-wrap items-center gap-3 mb-6">
-              <p className="text-red-500">{error}</p>
+              <p className="text-red-500">
+                {error === 'limit'
+                  ? t('Za dużo wiadomości naraz. Spróbuj za godzinę albo wybierz nastrój.', 'Too many messages at once. Try again in an hour or pick a mood.')
+                  : t('Nie udało się pobrać odpowiedzi. Spróbuj ponownie.', "Couldn't get a reply. Please try again.")}
+              </p>
               {failed && (
                 <Button onClick={() => run(failed, entries)} variant="outline" size="sm">
-                  Spróbuj ponownie
+                  {t("Spróbuj ponownie", "Try again")}
                 </Button>
               )}
             </div>
@@ -273,7 +282,7 @@ const GiftHelper = () => {
           {entries.length > 0 && !loading && (
             <div className="text-center mt-3">
               <Button onClick={handleReset} variant="link" size="sm" className="text-muted-foreground">
-                Zacznij od nowa
+                {t("Zacznij od nowa", "Start over")}
               </Button>
             </div>
           )}

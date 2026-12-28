@@ -4,6 +4,7 @@ import { ChevronDown, ChevronUp } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import ReviewProduct from "./ReviewProduct";
 import { useProduct } from "@/hooks/useProduct";
+import { useLanguage } from "@/context/LanguageContext";
 
 const CustomStar = ({ filled, className }: { filled: boolean; className?: string }) => (
   <svg
@@ -21,6 +22,7 @@ const CustomStar = ({ filled, className }: { filled: boolean; className?: string
 );
 
 const ProductDescription = () => {
+  const { t } = useLanguage();
   const { productId } = useParams<{ productId: string }>();
   const { data: product } = useProduct(productId);
   const [isDescriptionOpen, setIsDescriptionOpen] = useState(false);
@@ -44,7 +46,7 @@ const ProductDescription = () => {
           onClick={() => setIsDescriptionOpen(!isDescriptionOpen)}
           className="w-full h-14 px-0 justify-between hover:bg-transparent font-light rounded-none"
         >
-          <span>Opis</span>
+          <span>{t("Opis", "Description")}</span>
           {isDescriptionOpen ? <ChevronUp className="h-4 w-4" /> : <ChevronDown className="h-4 w-4" />}
         </Button>
         {isDescriptionOpen && (
@@ -64,7 +66,7 @@ const ProductDescription = () => {
             onClick={() => setIsDetailsOpen(!isDetailsOpen)}
             className="w-full h-14 px-0 justify-between hover:bg-transparent font-light rounded-none"
           >
-            <span>Szczegóły produktu</span>
+            <span>{t("Szczegóły produktu", "Product details")}</span>
             {isDetailsOpen ? <ChevronUp className="h-4 w-4" /> : <ChevronDown className="h-4 w-4" />}
           </Button>
           {isDetailsOpen && (
@@ -93,19 +95,19 @@ const ProductDescription = () => {
           onClick={() => setIsCareOpen(!isCareOpen)}
           className="w-full h-14 px-0 justify-between hover:bg-transparent font-light rounded-none"
         >
-          <span>Pielęgnacja</span>
+          <span>{t("Pielęgnacja", "Care")}</span>
           {isCareOpen ? <ChevronUp className="h-4 w-4" /> : <ChevronDown className="h-4 w-4" />}
         </Button>
         {isCareOpen && (
           <div className="pb-6 space-y-4">
             <ul className="space-y-2">
-              <li className="text-sm font-light text-muted-foreground">• Prać ręcznie w zimnej wodzie z delikatnym detergentem</li>
-              <li className="text-sm font-light text-muted-foreground">• Nie wybielać ani nie suszyć w suszarce</li>
-              <li className="text-sm font-light text-muted-foreground">• Suszyć płasko na miękkim ręczniku</li>
-              <li className="text-sm font-light text-muted-foreground">• Przechowywać w dołączonym jedwabnym woreczku</li>
+              <li className="text-sm font-light text-muted-foreground">• {t("Prać ręcznie w zimnej wodzie z delikatnym detergentem", "Hand wash in cold water with a mild detergent")}</li>
+              <li className="text-sm font-light text-muted-foreground">• {t("Nie wybielać ani nie suszyć w suszarce", "Do not bleach or tumble dry")}</li>
+              <li className="text-sm font-light text-muted-foreground">• {t("Suszyć płasko na miękkim ręczniku", "Dry flat on a soft towel")}</li>
+              <li className="text-sm font-light text-muted-foreground">• {t("Przechowywać w dołączonym jedwabnym woreczku", "Store in the silk pouch provided")}</li>
             </ul>
             <p className="text-sm font-light text-muted-foreground">
-              W przypadku prania w pralce używać woreczka do bielizny w programie delikatnym.
+              {t("W przypadku prania w pralce używać woreczka do bielizny w programie delikatnym.", "If machine washing, use a lingerie bag on a delicate cycle.")}
             </p>
           </div>
         )}
@@ -119,7 +121,7 @@ const ProductDescription = () => {
           className="w-full h-14 px-0 justify-between hover:bg-transparent font-light rounded-none"
         >
           <div className="flex items-center gap-3">
-            <span>Opinie klientów</span>
+            <span>{t("Opinie klientów", "Customer reviews")}</span>
             {ratingDisplay && (
               <div className="flex items-center">
                 {[1, 2, 3, 4, 5].map((star) => (

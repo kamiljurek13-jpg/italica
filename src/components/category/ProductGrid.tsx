@@ -2,6 +2,8 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Link } from "react-router-dom";
 import Pagination from "./Pagination";
 import type { Product } from "@/types/product";
+import { useLanguage } from "@/context/LanguageContext";
+import { categoryLabel } from "@/lib/categories";
 
 interface ProductGridProps {
   products: Product[];
@@ -12,6 +14,7 @@ interface ProductGridProps {
 }
 
 const ProductGrid = ({ products, isLoading, currentPage, totalPages, onPageChange }: ProductGridProps) => {
+  const { lang } = useLanguage();
   if (isLoading) {
     return (
       <section className="w-full px-6 mb-16">
@@ -46,7 +49,7 @@ const ProductGrid = ({ products, isLoading, currentPage, totalPages, onPageChang
                 </div>
                 <div className="space-y-1">
                   <p className="text-sm font-light text-foreground capitalize">
-                    {product.category}
+                    {categoryLabel(product.category, lang)}
                   </p>
                   <div className="flex justify-between items-center">
                     <h3 className="text-sm font-medium text-foreground">

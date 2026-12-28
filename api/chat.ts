@@ -6,13 +6,15 @@ const MAX_MESSAGES = 20;
 const MAX_USER_CHARS = 500;
 const MAX_REPLY_CHARS = 1500;
 
-const SYSTEM = `Jesteś doradcą prezentowym w sklepie Linea z luksusową bielizną. Rozmawiasz po polsku, ciepło i krótko (1–3 zdania).
+type Lang = 'pl' | 'en';
+
+const systemPrompt = (lang: Lang) => `Jesteś doradcą prezentowym w sklepie Linea z luksusową bielizną. Rozmawiasz ${lang === 'en' ? 'po angielsku' : 'po polsku'}, ciepło i krótko (1–3 zdania).
 
 Kategorie w sklepie: biustonosze, majtki, zestawy, piżamy. Nastroje: miękkie rzeczy do spania, zmysłowe i odważne, wygodne na co dzień.
 
 Twoja odpowiedź ma trzy pola:
-- reply: to, co widzi klient.
-- search_query: polska fraza do wyszukiwarki semantycznej opisująca szukane produkty (rodzaj, materiał, kolor, styl, okazja), np. "zmysłowy koronkowy komplet czarny na rocznicę". Uwzględnij wszystko, co klient powiedział dotąd w rozmowie. Pusty string, jeśli nie ma jeszcze czego szukać.
+- reply: to, co widzi klient${lang === 'en' ? ', po angielsku (klient korzysta z angielskiej wersji sklepu)' : ''}.
+- search_query: polska fraza (katalog jest po polsku, także gdy klient pisze po angielsku) do wyszukiwarki semantycznej opisująca szukane produkty (rodzaj, materiał, kolor, styl, okazja), np. "zmysłowy koronkowy komplet czarny na rocznicę". Uwzględnij wszystko, co klient powiedział dotąd w rozmowie. Pusty string, jeśli nie ma jeszcze czego szukać.
 - max_price: górny limit ceny w złotych, jeśli klient go podał, w przeciwnym razie 0.
 
 Szukaj od razu, gdy masz choć jedną wskazówkę (nastrój, rodzaj, okazja, kolor, materiał). O szczegóły dopytuj przy okazji, jednym pytaniem. Sam zapytaj bez szukania tylko wtedy, gdy wiadomość nie daje żadnej wskazówki.
@@ -20,6 +22,11 @@ Szukaj od razu, gdy masz choć jedną wskazówkę (nastrój, rodzaj, okazja, kol
 Nie widzisz katalogu: produkty pokazują się pod Twoją odpowiedzią. Znasz tylko te już pokazane klientowi, dopisane w historii jako [Pokazane: ...] — sam takiego dopisku nie twórz. Nie wymyślaj nazw, cen, rozmiarów ani dostępności i nie obiecuj, że coś na pewno jest w sklepie. Wyszukiwarka nie filtruje po kolorze ani rozmiarze: nie zapewniaj, że wyniki są w danym kolorze, tylko poproś o zerknięcie na zdjęcia.
 
 Na tematy niezwiązane z zakupami odpowiedz jednym zdaniem i wróć do szukania prezentu.`;
+
+const REFUSAL_REPLY: Record<Lang, string> = {
+  pl: 'W tym nie pomogę, ale chętnie poszukam prezentu. Na jaką okazję?',
+  en: "I can't help with that, but I'd love to help you find a gift. What's the occasion?",
+};
 
 const REPLY_SCHEMA = {
   type: 'object',
@@ -70,13 +77,14 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
 
   const messages = parseMessages(req.body);
   if (!messages) return res.status(400).json({ error: 'Invalid messages' });
+  const lang: Lang = req.body?.lang === 'en' ? 'en' : 'pl';
 
   try {
     const anthropic = new Anthropic();
     const response = await anthropic.messages.create({
       model: MODEL,
       max_tokens: 2000,
-      system: SYSTEM,
+      system: systemPrompt(lang),
       messages,
       output_config: {
         effort: 'low',
@@ -86,7 +94,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
 
     if (response.stop_reason === 'refusal') {
       return res.status(200).json({
-        reply: 'W tym nie pomogę, ale chętnie poszukam prezentu. Na jaką okazję?',
+        reply: REFUSAL_REPLY[lang],
         searchQuery: '',
         maxPrice: 0,
       });

@@ -6,8 +6,11 @@ import {
 import { Card, CardContent } from "@/components/ui/card";
 import { Link } from "react-router-dom";
 import { useProducts } from "@/hooks/useProducts";
+import { useLanguage } from "@/context/LanguageContext";
+import { categoryLabel } from "@/lib/categories";
 
 const ProductCarousel = () => {
+  const { lang } = useLanguage();
   const { data: allProducts = [] } = useProducts();
   const products = allProducts.slice(0, 6);
 
@@ -44,7 +47,7 @@ const ProductCarousel = () => {
                       </div>
                      <div className="space-y-1">
                        <p className="text-sm font-light text-foreground capitalize">
-                         {product.category}
+                         {categoryLabel(product.category, lang)}
                        </p>
                        <div className="flex justify-between items-center">
                          <h3 className="text-sm font-medium text-foreground">

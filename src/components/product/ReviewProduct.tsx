@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Textarea } from "@/components/ui/textarea";
+import { useLanguage } from "@/context/LanguageContext";
 
 const CustomStar = ({ filled, onClick, className }: { filled: boolean; onClick: () => void; className?: string }) => (
   <svg 
@@ -20,6 +21,7 @@ const CustomStar = ({ filled, onClick, className }: { filled: boolean; onClick: 
 );
 
 const ReviewProduct = () => {
+  const { t } = useLanguage();
   const [rating, setRating] = useState(0);
   const [review, setReview] = useState("");
   const [isOpen, setIsOpen] = useState(false);
@@ -39,16 +41,16 @@ const ReviewProduct = () => {
           variant="outline" 
           className="w-full h-12 font-light rounded-none border-foreground text-foreground hover:bg-foreground hover:text-background"
         >
-          Oceń produkt
+          {t("Oceń produkt", "Rate this product")}
         </Button>
       </DialogTrigger>
       <DialogContent className="sm:max-w-md !rounded-none">
         <DialogHeader>
-          <DialogTitle className="font-light text-xl">Oceń produkt</DialogTitle>
+          <DialogTitle className="font-light text-xl">{t("Oceń produkt", "Rate this product")}</DialogTitle>
         </DialogHeader>
         <div className="space-y-6">
           <div className="space-y-3">
-            <label className="text-sm font-light text-foreground">Ocena</label>
+            <label className="text-sm font-light text-foreground">{t("Ocena", "Rating")}</label>
             <div className="flex items-center gap-1">
               {[1, 2, 3, 4, 5].map((star) => (
                 <CustomStar
@@ -61,11 +63,11 @@ const ReviewProduct = () => {
           </div>
           
           <div className="space-y-3">
-            <label className="text-sm font-light text-foreground">Twoja opinia</label>
+            <label className="text-sm font-light text-foreground">{t("Twoja opinia", "Your review")}</label>
             <Textarea
               value={review}
               onChange={(e) => setReview(e.target.value)}
-              placeholder="Podziel się opinią o tym produkcie..."
+              placeholder={t("Podziel się opinią o tym produkcie...", "Share your thoughts about this product...")}
               className="min-h-24 resize-none rounded-none font-light"
             />
           </div>
@@ -75,7 +77,7 @@ const ReviewProduct = () => {
             disabled={rating === 0 || review.trim() === ""}
             className="w-full h-12 bg-foreground text-background hover:bg-foreground/90 font-light rounded-none"
           >
-            Wyślij opinię
+            {t("Wyślij opinię", "Submit review")}
           </Button>
         </div>
       </DialogContent>

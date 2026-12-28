@@ -28,7 +28,7 @@ const Category = () => {
       <Header />
 
       <main className="pt-6">
-        <CategoryHeader category={category || 'All Products'} />
+        <CategoryHeader category={category || 'all'} />
 
         <FilterSortBar
           filtersOpen={filtersOpen}

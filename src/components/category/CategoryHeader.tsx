@@ -7,13 +7,17 @@ import {
   BreadcrumbPage,
   BreadcrumbSeparator,
 } from "@/components/ui/breadcrumb";
+import { useLanguage } from "@/context/LanguageContext";
+import { categoryLabel } from "@/lib/categories";
 
 interface CategoryHeaderProps {
   category: string;
 }
 
 const CategoryHeader = ({ category }: CategoryHeaderProps) => {
-  const capitalizedCategory = category.charAt(0).toUpperCase() + category.slice(1);
+  const { t, lang } = useLanguage();
+  const label = categoryLabel(category, lang);
+  const capitalizedCategory = label.charAt(0).toUpperCase() + label.slice(1);
   
   return (
     <section className="w-full px-6 mb-8">
@@ -22,7 +26,7 @@ const CategoryHeader = ({ category }: CategoryHeaderProps) => {
             <BreadcrumbList>
               <BreadcrumbItem>
                 <BreadcrumbLink asChild>
-                  <Link to="/">Home</Link>
+                  <Link to="/">{t("Strona główna", "Home")}</Link>
                 </BreadcrumbLink>
               </BreadcrumbItem>
               <BreadcrumbSeparator />

@@ -2,6 +2,7 @@ import { X, Gift } from "lucide-react";
 import { useState, useEffect, useRef } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import ShoppingBag from "./ShoppingBag";
+import LanguageSwitch from "@/components/LanguageSwitch";
 import { useCart } from "@/context/CartContext";
 import { useSemanticSearch } from "@/hooks/useSemanticSearch";
 import {
@@ -11,8 +12,11 @@ import {
   trackSearchQueryEntered,
   trackSearchPopularClicked,
 } from "@/lib/amplitude";
+import { useLanguage } from "@/context/LanguageContext";
+import { categoryLabel } from "@/lib/categories";
 
 const Navigation = () => {
+  const { t, lang } = useLanguage();
   const { totalItems } = useCart();
   const navigate = useNavigate();
   const [activeDropdown, setActiveDropdown] = useState<string | null>(null);
@@ -49,7 +53,7 @@ const Navigation = () => {
 
   const navItems = [
     {
-      name: "Produkty",
+      name: t("Produkty", "Products"),
       href: "/category/all",
       submenuItems: [
         "Biustonosze",
@@ -58,8 +62,8 @@ const Navigation = () => {
         "Piżamy"
       ],
       images: [
-        { src: "/rings-collection.png", alt: "Kolekcja Koronkowa", label: "Koronka" },
-        { src: "/earrings-collection.png", alt: "Kolekcja Satynowa", label: "Satyna" }
+        { src: "/rings-collection.png", alt: "Kolekcja Koronkowa", label: t("Koronka", "Lace") },
+        { src: "/earrings-collection.png", alt: "Kolekcja Satynowa", label: t("Satyna", "Satin") }
       ]
     },
   ];
@@ -81,7 +85,7 @@ const Navigation = () => {
             setIsMobileMenuOpen(opening);
             trackNavigationMenuOpened(opening ? 'open' : 'close');
           }}
-          aria-label="Otwórz menu"
+          aria-label={t("Otwórz menu", "Open menu")}
         >
           <div className="w-5 h-5 relative">
             <span className={`absolute block w-5 h-px bg-current transform transition-all duration-300 ${
@@ -95,6 +99,8 @@ const Navigation = () => {
             }`}></span>
           </div>
         </button>
+
+        <LanguageSwitch className="lg:hidden mr-auto" />
 
         {/* Left navigation */}
         <div className="hidden lg:flex space-x-8">
@@ -124,9 +130,10 @@ const Navigation = () => {
 
         {/* Right icons */}
         <div className="flex items-center sm:space-x-2">
+          <LanguageSwitch className="hidden lg:block" />
           <button
             className="p-1.5 sm:p-2 text-nav-foreground hover:text-nav-hover transition-colors duration-200"
-            aria-label="Szukaj"
+            aria-label={t("Szukaj", "Search")}
             onClick={() => {
               const opening = !isSearchOpen;
               setIsSearchOpen(opening);
@@ -143,13 +150,13 @@ const Navigation = () => {
           <Link
             to="/gift-helper"
             className="p-1.5 sm:p-2 text-nav-foreground hover:text-nav-hover transition-colors duration-200"
-            aria-label="Doradca prezentów"
+            aria-label={t("Doradca prezentów", "Gift advisor")}
           >
             <Gift className="w-5 h-5" />
           </Link>
           <button 
             className="hidden lg:block p-2 text-nav-foreground hover:text-nav-hover transition-colors duration-200"
-            aria-label="Ulubione"
+            aria-label={t("Ulubione", "Favourites")}
             onClick={() => setOffCanvasType('favorites')}
           >
             <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth="1.5" stroke="currentColor" className="w-5 h-5">
@@ -158,7 +165,7 @@ const Navigation = () => {
           </button>
           <button 
             className="p-1.5 sm:p-2 text-nav-foreground hover:text-nav-hover transition-colors duration-200 relative"
-            aria-label="Koszyk"
+            aria-label={t("Koszyk", "Shopping bag")}
             onClick={() => setIsShoppingBagOpen(true)}
           >
             <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth="1.5" stroke="currentColor" className="w-5 h-5">
@@ -191,7 +198,7 @@ const Navigation = () => {
                       className="text-nav-foreground hover:text-nav-hover transition-colors duration-200 text-sm font-light block py-2"
                       onClick={() => trackNavigationCategoryClicked(subItem, 'desktop_dropdown')}
                     >
-                      {subItem}
+                      {categoryLabel(subItem, lang)}
                     </Link>
                   </li>
                 ))}
@@ -212,7 +219,7 @@ const Navigation = () => {
                   </svg>
                   <input
                     type="text"
-                    placeholder="Szukaj produktów..."
+                    placeholder={t("Szukaj produktów...", "Search products...")}
                     className="flex-1 bg-transparent text-nav-foreground placeholder:text-nav-foreground/60 outline-none text-lg"
                     autoFocus
                     value={searchQuery}
@@ -228,7 +235,7 @@ const Navigation = () => {
 
               {semanticResults.length > 0 ? (
                 <div>
-                  <h3 className="text-nav-foreground text-sm font-light mb-4">Wyniki ({semanticResults.length})</h3>
+                  <h3 className="text-nav-foreground text-sm font-light mb-4">{t("Wyniki", "Results")} ({semanticResults.length})</h3>
                   <ul className="space-y-1">
                     {semanticResults.map((product) => (
                       <li key={product.id}>
@@ -238,19 +245,19 @@ const Navigation = () => {
                           onClick={() => { setIsSearchOpen(false); setSearchQuery(""); }}
                         >
                           <span>{product.name}</span>
-                          <span className="text-nav-foreground/50 capitalize">{product.category} — {product.price} zł</span>
+                          <span className="text-nav-foreground/50 capitalize">{categoryLabel(product.category, lang)} — {product.price} zł</span>
                         </Link>
                       </li>
                     ))}
                   </ul>
                 </div>
               ) : isSearching ? (
-                <p className="text-sm font-light text-nav-foreground/60">Wyszukuję...</p>
+                <p className="text-sm font-light text-nav-foreground/60">{t("Wyszukuję...", "Searching...")}</p>
               ) : debouncedQuery.trim().length >= 3 ? (
-                <p className="text-sm font-light text-nav-foreground/60">Brak wyników dla „{debouncedQuery}"</p>
+                <p className="text-sm font-light text-nav-foreground/60">{t("Brak wyników dla", "No results for")} „{debouncedQuery}"</p>
               ) : (
                 <div>
-                  <h3 className="text-nav-foreground text-sm font-light mb-4">Popularne wyszukiwania</h3>
+                  <h3 className="text-nav-foreground text-sm font-light mb-4">{t("Popularne wyszukiwania", "Popular searches")}</h3>
                   <div className="flex flex-wrap gap-3">
                     {popularSearches.map((search, index) => (
                       <button
@@ -258,7 +265,7 @@ const Navigation = () => {
                         className="text-nav-foreground hover:text-nav-hover text-sm font-light py-2 px-4 border border-border rounded-full transition-colors duration-200 hover:border-nav-hover"
                         onClick={() => { trackSearchPopularClicked(search); navigate(`/category/${search.toLowerCase()}`); setIsSearchOpen(false); setSearchQuery(""); }}
                       >
-                        {search}
+                        {categoryLabel(search, lang)}
                       </button>
                     ))}
                   </div>
@@ -291,7 +298,7 @@ const Navigation = () => {
                          className="text-nav-foreground/70 hover:text-nav-hover text-sm font-light block py-1"
                          onClick={() => { setIsMobileMenuOpen(false); trackNavigationCategoryClicked(subItem, 'mobile_menu'); }}
                        >
-                         {subItem}
+                         {categoryLabel(subItem, lang)}
                        </Link>
                      ))}
                    </div>
@@ -321,18 +328,18 @@ const Navigation = () => {
           />
           <div className="absolute right-0 top-0 h-screen w-96 bg-background border-l border-border animate-slide-in-right flex flex-col">
             <div className="flex items-center justify-between p-6 border-b border-border">
-              <h2 className="text-lg font-light text-foreground">Twoje ulubione</h2>
+              <h2 className="text-lg font-light text-foreground">{t("Twoje ulubione", "Your favourites")}</h2>
               <button
                 onClick={() => setOffCanvasType(null)}
                 className="p-2 text-foreground hover:text-muted-foreground transition-colors"
-                aria-label="Close"
+                aria-label={t("Zamknij", "Close")}
               >
                 <X size={20} />
               </button>
             </div>
             <div className="p-6">
               <p className="text-muted-foreground text-sm mb-6">
-                Nie masz jeszcze żadnych ulubionych. Przeglądaj kolekcję i klikaj serce, żeby zapisywać wybrane produkty.
+                {t("Nie masz jeszcze żadnych ulubionych. Przeglądaj kolekcję i klikaj serce, żeby zapisywać wybrane produkty.", "You don't have any favourites yet. Browse the collection and tap the heart to save the pieces you like.")}
               </p>
             </div>
           </div>

@@ -10,8 +10,10 @@ import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Checkbox } from "@/components/ui/checkbox";
 import { useCart } from "@/context/CartContext";
 import { trackOrderCompleted } from "@/lib/amplitude";
+import { useLanguage } from "@/context/LanguageContext";
 
 const Checkout = () => {
+  const { t } = useLanguage();
   const [showDiscountInput, setShowDiscountInput] = useState(false);
   const [discountCode, setDiscountCode] = useState("");
   const [customerDetails, setCustomerDetails] = useState({
@@ -118,7 +120,7 @@ const Checkout = () => {
             {/* Order Summary - First on mobile, last on desktop */}
             <div className="lg:col-span-1 lg:order-2">
               <div className="bg-muted/20 p-8 rounded-none sticky top-6">
-                <h2 className="text-lg font-light text-foreground mb-6">Podsumowanie zamówienia</h2>
+                <h2 className="text-lg font-light text-foreground mb-6">{t("Podsumowanie zamówienia", "Order summary")}</h2>
                 
                 <div className="space-y-6">
                   {cartItems.map((item) => (
@@ -133,7 +135,7 @@ const Checkout = () => {
                       <div className="flex-1">
                         <h3 className="font-light text-foreground">{item.name}</h3>
                         {item.size && (
-                          <p className="text-sm text-muted-foreground">Rozmiar: {item.size}</p>
+                          <p className="text-sm text-muted-foreground">{t("Rozmiar", "Size")}: {item.size}</p>
                         )}
                         
                         {/* Quantity controls */}
@@ -176,7 +178,7 @@ const Checkout = () => {
                       onClick={() => setShowDiscountInput(true)}
                       className="text-sm text-foreground underline hover:no-underline transition-all"
                     >
-                      Kod rabatowy
+                      {t("Kod rabatowy", "Discount code")}
                     </button>
                   ) : (
                     <div className="space-y-3">
@@ -185,14 +187,14 @@ const Checkout = () => {
                           type="text"
                           value={discountCode}
                           onChange={(e) => setDiscountCode(e.target.value)}
-                          placeholder="Wpisz kod rabatowy"
+                          placeholder={t("Wpisz kod rabatowy", "Enter discount code")}
                           className="flex-1 rounded-none"
                         />
                         <button 
                           onClick={handleDiscountSubmit}
                           className="text-sm text-foreground underline hover:no-underline transition-all px-2"
                         >
-                          Zastosuj
+                          {t("Zastosuj", "Apply")}
                         </button>
                       </div>
                     </div>
@@ -201,7 +203,7 @@ const Checkout = () => {
 
                 <div className="border-t border-muted-foreground/20 mt-4 pt-6">
                   <div className="flex justify-between text-sm">
-                    <span className="text-muted-foreground">Suma częściowa</span>
+                    <span className="text-muted-foreground">{t("Suma częściowa", "Subtotal")}</span>
                     <span className="text-foreground">{subtotal.toLocaleString()} zł</span>
                   </div>
                 </div>
@@ -213,12 +215,12 @@ const Checkout = () => {
 
               {/* Customer Details Form */}
               <div className="bg-muted/20 p-8 rounded-none">
-                <h2 className="text-lg font-light text-foreground mb-6">Dane klienta</h2>
+                <h2 className="text-lg font-light text-foreground mb-6">{t("Dane klienta", "Customer details")}</h2>
                 
                 <div className="space-y-6">
                   <div>
                     <Label htmlFor="email" className="text-sm font-light text-foreground">
-                      Adres e-mail *
+                      {t("Adres e-mail *", "E-mail address *")}
                     </Label>
                     <Input
                       id="email"
@@ -226,14 +228,14 @@ const Checkout = () => {
                       value={customerDetails.email}
                       onChange={(e) => handleCustomerDetailsChange("email", e.target.value)}
                       className="mt-2 rounded-none"
-                      placeholder="Wpisz swój e-mail"
+                      placeholder={t("Wpisz swój e-mail", "Enter your e-mail")}
                     />
                   </div>
 
                   <div className="grid grid-cols-2 gap-4">
                     <div>
                       <Label htmlFor="firstName" className="text-sm font-light text-foreground">
-                        Imię *
+                        {t("Imię *", "First name *")}
                       </Label>
                       <Input
                         id="firstName"
@@ -241,12 +243,12 @@ const Checkout = () => {
                         value={customerDetails.firstName}
                         onChange={(e) => handleCustomerDetailsChange("firstName", e.target.value)}
                         className="mt-2 rounded-none"
-                        placeholder="Imię"
+                        placeholder={t("Imię", "First name")}
                       />
                     </div>
                     <div>
                       <Label htmlFor="lastName" className="text-sm font-light text-foreground">
-                        Nazwisko *
+                        {t("Nazwisko *", "Last name *")}
                       </Label>
                       <Input
                         id="lastName"
@@ -254,14 +256,14 @@ const Checkout = () => {
                         value={customerDetails.lastName}
                         onChange={(e) => handleCustomerDetailsChange("lastName", e.target.value)}
                         className="mt-2 rounded-none"
-                        placeholder="Nazwisko"
+                        placeholder={t("Nazwisko", "Last name")}
                       />
                     </div>
                   </div>
 
                   <div>
                     <Label htmlFor="phone" className="text-sm font-light text-foreground">
-                      Numer telefonu
+                      {t("Numer telefonu", "Phone number")}
                     </Label>
                     <Input
                       id="phone"
@@ -269,18 +271,18 @@ const Checkout = () => {
                       value={customerDetails.phone}
                       onChange={(e) => handleCustomerDetailsChange("phone", e.target.value)}
                       className="mt-2 rounded-none"
-                      placeholder="Wpisz numer telefonu"
+                      placeholder={t("Wpisz numer telefonu", "Enter phone number")}
                     />
                   </div>
 
                   {/* Shipping Address */}
                   <div className="border-t border-muted-foreground/20 pt-6 mt-8">
-                    <h3 className="text-base font-light text-foreground mb-4">Adres dostawy</h3>
+                    <h3 className="text-base font-light text-foreground mb-4">{t("Adres dostawy", "Shipping address")}</h3>
                     
                     <div className="space-y-4">
                       <div>
                         <Label htmlFor="shippingAddress" className="text-sm font-light text-foreground">
-                          Ulica i numer *
+                          {t("Ulica i numer *", "Street and number *")}
                         </Label>
                         <Input
                           id="shippingAddress"
@@ -288,14 +290,14 @@ const Checkout = () => {
                           value={shippingAddress.address}
                           onChange={(e) => handleShippingAddressChange("address", e.target.value)}
                           className="mt-2 rounded-none"
-                          placeholder="Ulica i numer domu"
+                          placeholder={t("Ulica i numer domu", "Street and house number")}
                         />
                       </div>
 
                       <div className="grid grid-cols-2 gap-4">
                         <div>
                           <Label htmlFor="shippingCity" className="text-sm font-light text-foreground">
-                            Miasto *
+                            {t("Miasto *", "City *")}
                           </Label>
                           <Input
                             id="shippingCity"
@@ -303,12 +305,12 @@ const Checkout = () => {
                             value={shippingAddress.city}
                             onChange={(e) => handleShippingAddressChange("city", e.target.value)}
                             className="mt-2 rounded-none"
-                            placeholder="Miasto"
+                            placeholder={t("Miasto", "City")}
                           />
                         </div>
                         <div>
                           <Label htmlFor="shippingPostalCode" className="text-sm font-light text-foreground">
-                            Kod pocztowy *
+                            {t("Kod pocztowy *", "Postal code *")}
                           </Label>
                           <Input
                             id="shippingPostalCode"
@@ -316,14 +318,14 @@ const Checkout = () => {
                             value={shippingAddress.postalCode}
                             onChange={(e) => handleShippingAddressChange("postalCode", e.target.value)}
                             className="mt-2 rounded-none"
-                            placeholder="Kod pocztowy"
+                            placeholder={t("Kod pocztowy", "Postal code")}
                           />
                         </div>
                       </div>
 
                       <div>
                         <Label htmlFor="shippingCountry" className="text-sm font-light text-foreground">
-                          Kraj *
+                          {t("Kraj *", "Country *")}
                         </Label>
                         <Input
                           id="shippingCountry"
@@ -331,7 +333,7 @@ const Checkout = () => {
                           value={shippingAddress.country}
                           onChange={(e) => handleShippingAddressChange("country", e.target.value)}
                           className="mt-2 rounded-none"
-                          placeholder="Kraj"
+                          placeholder={t("Kraj", "Country")}
                         />
                       </div>
                     </div>
@@ -349,7 +351,7 @@ const Checkout = () => {
                         htmlFor="separateBilling" 
                         className="text-sm font-light text-foreground cursor-pointer"
                       >
-                        Inny adres do faktury
+                        {t("Inny adres do faktury", "Use a different billing address")}
                       </Label>
                     </div>
                   </div>
@@ -357,11 +359,11 @@ const Checkout = () => {
                   {/* Billing Details - shown when checkbox is checked */}
                   {hasSeparateBilling && (
                     <div className="space-y-6 pt-4">
-                      <h3 className="text-base font-light text-foreground">Dane do faktury</h3>
+                      <h3 className="text-base font-light text-foreground">{t("Dane do faktury", "Billing details")}</h3>
                       
                       <div>
                         <Label htmlFor="billingEmail" className="text-sm font-light text-foreground">
-                          Email Address *
+                          {t("Adres e-mail *", "E-mail address *")}
                         </Label>
                         <Input
                           id="billingEmail"
@@ -369,14 +371,14 @@ const Checkout = () => {
                           value={billingDetails.email}
                           onChange={(e) => handleBillingDetailsChange("email", e.target.value)}
                           className="mt-2 rounded-none"
-                          placeholder="E-mail do faktury"
+                          placeholder={t("E-mail do faktury", "Billing e-mail")}
                         />
                       </div>
 
                       <div className="grid grid-cols-2 gap-4">
                         <div>
                           <Label htmlFor="billingFirstName" className="text-sm font-light text-foreground">
-                            First Name *
+                            {t("Imię *", "First name *")}
                           </Label>
                           <Input
                             id="billingFirstName"
@@ -384,12 +386,12 @@ const Checkout = () => {
                             value={billingDetails.firstName}
                             onChange={(e) => handleBillingDetailsChange("firstName", e.target.value)}
                             className="mt-2 rounded-none"
-                            placeholder="First name"
+                            placeholder={t("Imię", "First name")}
                           />
                         </div>
                         <div>
                           <Label htmlFor="billingLastName" className="text-sm font-light text-foreground">
-                            Last Name *
+                            {t("Nazwisko *", "Last name *")}
                           </Label>
                           <Input
                             id="billingLastName"
@@ -397,14 +399,14 @@ const Checkout = () => {
                             value={billingDetails.lastName}
                             onChange={(e) => handleBillingDetailsChange("lastName", e.target.value)}
                             className="mt-2 rounded-none"
-                            placeholder="Last name"
+                            placeholder={t("Nazwisko", "Last name")}
                           />
                         </div>
                       </div>
 
                       <div>
                         <Label htmlFor="billingPhone" className="text-sm font-light text-foreground">
-                          Phone Number
+                          {t("Numer telefonu", "Phone number")}
                         </Label>
                         <Input
                           id="billingPhone"
@@ -412,13 +414,13 @@ const Checkout = () => {
                           value={billingDetails.phone}
                           onChange={(e) => handleBillingDetailsChange("phone", e.target.value)}
                           className="mt-2 rounded-none"
-                          placeholder="Telefon do faktury"
+                          placeholder={t("Telefon do faktury", "Billing phone")}
                         />
                       </div>
 
                       <div>
                         <Label htmlFor="billingAddress" className="text-sm font-light text-foreground">
-                          Address *
+                          {t("Adres *", "Address *")}
                         </Label>
                         <Input
                           id="billingAddress"
@@ -426,14 +428,14 @@ const Checkout = () => {
                           value={billingDetails.address}
                           onChange={(e) => handleBillingDetailsChange("address", e.target.value)}
                           className="mt-2 rounded-none"
-                          placeholder="Street address"
+                          placeholder={t("Ulica i numer", "Street address")}
                         />
                       </div>
 
                       <div className="grid grid-cols-2 gap-4">
                         <div>
                           <Label htmlFor="billingCity" className="text-sm font-light text-foreground">
-                            City *
+                            {t("Miasto *", "City *")}
                           </Label>
                           <Input
                             id="billingCity"
@@ -441,12 +443,12 @@ const Checkout = () => {
                             value={billingDetails.city}
                             onChange={(e) => handleBillingDetailsChange("city", e.target.value)}
                             className="mt-2 rounded-none"
-                            placeholder="City"
+                            placeholder={t("Miasto", "City")}
                           />
                         </div>
                         <div>
                           <Label htmlFor="billingPostalCode" className="text-sm font-light text-foreground">
-                            Postal Code *
+                            {t("Kod pocztowy *", "Postal code *")}
                           </Label>
                           <Input
                             id="billingPostalCode"
@@ -454,14 +456,14 @@ const Checkout = () => {
                             value={billingDetails.postalCode}
                             onChange={(e) => handleBillingDetailsChange("postalCode", e.target.value)}
                             className="mt-2 rounded-none"
-                            placeholder="Postal code"
+                            placeholder={t("Kod pocztowy", "Postal code")}
                           />
                         </div>
                       </div>
 
                       <div>
                         <Label htmlFor="billingCountry" className="text-sm font-light text-foreground">
-                          Country *
+                          {t("Kraj *", "Country *")}
                         </Label>
                         <Input
                           id="billingCountry"
@@ -469,7 +471,7 @@ const Checkout = () => {
                           value={billingDetails.country}
                           onChange={(e) => handleBillingDetailsChange("country", e.target.value)}
                           className="mt-2 rounded-none"
-                          placeholder="Country"
+                          placeholder={t("Kraj", "Country")}
                         />
                       </div>
                     </div>
@@ -479,7 +481,7 @@ const Checkout = () => {
 
             {/* Shipping Options */}
             <div className="bg-muted/20 p-8 rounded-none">
-              <h2 className="text-lg font-light text-foreground mb-6">Opcje dostawy</h2>
+              <h2 className="text-lg font-light text-foreground mb-6">{t("Opcje dostawy", "Delivery options")}</h2>
               
               <RadioGroup 
                 value={shippingOption} 
@@ -490,11 +492,11 @@ const Checkout = () => {
                   <div className="flex items-center space-x-3">
                     <RadioGroupItem value="standard" id="standard" />
                     <Label htmlFor="standard" className="font-light text-foreground">
-                      Dostawa standardowa
+                      {t("Dostawa standardowa", "Standard delivery")}
                     </Label>
                   </div>
                   <div className="text-sm text-muted-foreground">
-                    Bezpłatna • 3-5 dni roboczych
+                    {t("Bezpłatna • 3-5 dni roboczych", "Free • 3-5 working days")}
                   </div>
                 </div>
 
@@ -502,11 +504,11 @@ const Checkout = () => {
                   <div className="flex items-center space-x-3">
                     <RadioGroupItem value="express" id="express" />
                     <Label htmlFor="express" className="font-light text-foreground">
-                      Dostawa ekspresowa
+                      {t("Dostawa ekspresowa", "Express delivery")}
                     </Label>
                   </div>
                   <div className="text-sm text-muted-foreground">
-                    60 zł • 1-2 dni robocze
+                    {t("60 zł • 1-2 dni robocze", "60 zł • 1-2 working days")}
                   </div>
                 </div>
 
@@ -514,11 +516,11 @@ const Checkout = () => {
                   <div className="flex items-center space-x-3">
                     <RadioGroupItem value="overnight" id="overnight" />
                     <Label htmlFor="overnight" className="font-light text-foreground">
-                      Dostawa następnego dnia
+                      {t("Dostawa następnego dnia", "Next-day delivery")}
                     </Label>
                   </div>
                   <div className="text-sm text-muted-foreground">
-                    140 zł • Następny dzień roboczy
+                    {t("140 zł • Następny dzień roboczy", "140 zł • Next working day")}
                   </div>
                 </div>
               </RadioGroup>
@@ -526,13 +528,13 @@ const Checkout = () => {
 
             {/* Payment Section */}
             <div className="bg-muted/20 p-8 rounded-none">
-              <h2 className="text-lg font-light text-foreground mb-6">Dane płatności</h2>
+              <h2 className="text-lg font-light text-foreground mb-6">{t("Dane płatności", "Payment details")}</h2>
               
               {!paymentComplete ? (
                 <div className="space-y-6">
                   <div>
                     <Label htmlFor="cardholderName" className="text-sm font-light text-foreground">
-                      Imię i nazwisko na karcie *
+                      {t("Imię i nazwisko na karcie *", "Name on card *")}
                     </Label>
                     <Input
                       id="cardholderName"
@@ -540,13 +542,13 @@ const Checkout = () => {
                       value={paymentDetails.cardholderName}
                       onChange={(e) => handlePaymentDetailsChange("cardholderName", e.target.value)}
                       className="mt-2 rounded-none"
-                      placeholder="Imię i nazwisko"
+                      placeholder={t("Imię i nazwisko", "Full name")}
                     />
                   </div>
 
                   <div>
                     <Label htmlFor="cardNumber" className="text-sm font-light text-foreground">
-                      Numer karty *
+                      {t("Numer karty *", "Card number *")}
                     </Label>
                     <div className="relative mt-2">
                       <Input
@@ -570,7 +572,7 @@ const Checkout = () => {
                   <div className="grid grid-cols-2 gap-4">
                     <div>
                       <Label htmlFor="expiryDate" className="text-sm font-light text-foreground">
-                        Data ważności *
+                        {t("Data ważności *", "Expiry date *")}
                       </Label>
                       <Input
                         id="expiryDate"
@@ -611,17 +613,17 @@ const Checkout = () => {
                   {/* Order Total Summary */}
                   <div className="bg-muted/10 p-6 rounded-none border border-muted-foreground/20 space-y-3">
                     <div className="flex justify-between text-sm">
-                      <span className="text-muted-foreground">Suma częściowa</span>
+                      <span className="text-muted-foreground">{t("Suma częściowa", "Subtotal")}</span>
                       <span className="text-foreground">{subtotal.toLocaleString()} zł</span>
                     </div>
                     <div className="flex justify-between text-sm">
-                      <span className="text-muted-foreground">Dostawa</span>
+                      <span className="text-muted-foreground">{t("Dostawa", "Delivery")}</span>
                       <span className="text-foreground">
-                        {shipping === 0 ? "Bezpłatna" : `${shipping} zł`}
+                        {shipping === 0 ? t("Bezpłatna", "Free") : `${shipping} zł`}
                       </span>
                     </div>
                     <div className="flex justify-between text-lg font-medium border-t border-muted-foreground/20 pt-3">
-                      <span className="text-foreground">Łącznie</span>
+                      <span className="text-foreground">{t("Łącznie", "Total")}</span>
                       <span className="text-foreground">{total.toLocaleString()} zł</span>
                     </div>
                   </div>
@@ -631,7 +633,7 @@ const Checkout = () => {
                     disabled={isProcessing || !paymentDetails.cardNumber || !paymentDetails.expiryDate || !paymentDetails.cvv || !paymentDetails.cardholderName}
                     className="w-full rounded-none h-12 text-base"
                   >
-                    {isProcessing ? "Przetwarzanie..." : `Złóż zamówienie • ${total.toLocaleString()} zł`}
+                    {isProcessing ? t("Przetwarzanie...", "Processing...") : `${t("Złóż zamówienie", "Place order")} • ${total.toLocaleString()} zł`}
                   </Button>
                 </div>
               ) : (
@@ -639,11 +641,11 @@ const Checkout = () => {
                   <div className="mx-auto w-16 h-16 bg-green-100 rounded-full flex items-center justify-center mb-4">
                     <Check className="h-8 w-8 text-green-600" />
                   </div>
-                  <h3 className="text-xl font-light text-foreground mb-2">Zamówienie złożone!</h3>
-                  <p className="text-muted-foreground">Dziękujemy za zakup. Potwierdzenie zamówienia zostało wysłane na Twój adres e-mail.</p>
+                  <h3 className="text-xl font-light text-foreground mb-2">{t("Zamówienie złożone!", "Order placed!")}</h3>
+                  <p className="text-muted-foreground">{t("Dziękujemy za zakup. Potwierdzenie zamówienia zostało wysłane na Twój adres e-mail.", "Thank you for your purchase. An order confirmation has been sent to your e-mail address.")}</p>
                   <Link to="/">
                     <Button variant="outline" className="mt-6 rounded-none font-light">
-                      Wróć na stronę główną
+                      {t("Wróć na stronę główną", "Back to the home page")}
                     </Button>
                   </Link>
                  </div>
