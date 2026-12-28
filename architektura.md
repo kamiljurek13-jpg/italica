@@ -86,7 +86,6 @@ Tabela `products` (1026 rekordów):
 | `sku`, `family` | text\|null | numer i linia produktu |
 | `rating` | numeric\|null | ocena |
 | `details`, `reviews` | jsonb\|null | specyfikacja i opinie |
-| `embedding` | vector(384) | poprzedni wektor `gte-small`, do usunięcia (patrz TODO) |
 | `created_at` | timestamptz | czas dodania |
 
 Tabela `product_embeddings`: `product_id`, `embedding vector(1536)`, `updated_at`; wektor ma każdy produkt.
@@ -228,7 +227,7 @@ Supabase jest **wspólne dla produkcji i podglądu**: zmiana w bazie lub funkcji
 
 ## Otwarte sprawy / TODO
 
-- **Stare wyszukiwanie:** po sprawdzeniu produkcji usunąć kolumnę `products.embedding`, funkcję SQL `match_products` i Edge Function `embed`.
+- **Stara funkcja Edge `embed` (`gte-small`):** nic jej już nie używa; usunąć ją w panelu Supabase i z `supabase/functions/embed/`.
 - **Limity kosztów:** limit w `/api/chat` jest liczony per IP i per instancja funkcji, a `embed-openai` nie ma żadnego. Pilnować limitów po stronie Anthropic i OpenAI.
 - **Opisowe zapytania:** wyszukiwarka radzi sobie z nimi słabiej niż z nazwanymi cechami, zwłaszcza po angielsku.
 - **Schemat bazy:** w repo jest tylko migracja wyszukiwania; tabela `products` i jej RLS nie mają migracji.

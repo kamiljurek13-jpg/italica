@@ -1,6 +1,5 @@
 // Jakość wyszukiwarki na zestawie z search-cases.ts. Tylko odczyt z bazy.
-// Uruchomienie: npx tsx scripts/eval-search.ts [--verbose] [--old]
-// --old mierzy poprzednią wyszukiwarkę (gte-small), dopóki jest w bazie.
+// Uruchomienie: npx tsx scripts/eval-search.ts [--verbose]
 import * as path from 'path';
 import dotenv from 'dotenv';
 import { createClient } from '@supabase/supabase-js';
@@ -28,8 +27,8 @@ export async function loadCatalog(): Promise<CatalogProduct[]> {
   }
 }
 
-export async function embed(text: string, fn = 'embed'): Promise<number[]> {
-  const res = await fetch(`${SUPABASE_URL}/functions/v1/${fn}`, {
+export async function embed(text: string): Promise<number[]> {
+  const res = await fetch(`${SUPABASE_URL}/functions/v1/embed-openai`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${KEY}` },
     body: JSON.stringify({ text }),
@@ -42,17 +41,7 @@ export async function embed(text: string, fn = 'embed'): Promise<number[]> {
 async function currentSearch(query: string): Promise<string[]> {
   const { data, error } = await supabase.rpc('match_products_hybrid', {
     query_text: query,
-    query_embedding: await embed(query, 'embed-openai'),
-    match_count: 8,
-  });
-  if (error) throw error;
-  return (data as { id: string }[]).map(p => p.id);
-}
-
-async function oldSearch(query: string): Promise<string[]> {
-  const { data, error } = await supabase.rpc('match_products', {
     query_embedding: await embed(query),
-    match_threshold: 0.4,
     match_count: 8,
   });
   if (error) throw error;
@@ -117,12 +106,11 @@ export function report(results: Awaited<ReturnType<typeof evaluate>>) {
 }
 
 if (process.argv[1]?.endsWith('eval-search.ts')) {
-  const search = process.argv.includes('--old') ? oldSearch : currentSearch;
   const catalog = await loadCatalog();
   console.log(`Produktów w katalogu: ${catalog.length}`);
   for (const [label, cases] of [['główny', CASES], ['kontrolny', HOLDOUT], ['opisowy', DESCRIPTIVE]] as const) {
     console.log(`\nZestaw ${label}`);
-    const results = await evaluate(search, catalog, cases);
+    const results = await evaluate(currentSearch, catalog, cases);
     report(results);
     if (VERBOSE) for (const r of results) console.log(`\n## ${r.query}\n${r.top.join('\n')}`);
   }
