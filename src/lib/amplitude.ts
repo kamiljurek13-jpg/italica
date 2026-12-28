@@ -1,9 +1,16 @@
 import * as amplitude from '@amplitude/analytics-browser';
 import { sessionReplayPlugin } from '@amplitude/plugin-session-replay-browser';
 
+// Stays false until the visitor agrees, so nothing is sent or queued before that.
+let started = false;
+
 export const initAmplitude = () => {
+  if (started) return;
+  started = true;
   const apiKey = import.meta.env.VITE_AMPLITUDE_API_KEY || 'YOUR_AMPLITUDE_API_KEY';
   amplitude.init(apiKey, undefined, {
+    // Overrides an opt-out remembered from an earlier refusal.
+    optOut: false,
     defaultTracking: {
       sessions: true,
       pageViews: true,
@@ -11,10 +18,33 @@ export const initAmplitude = () => {
       fileDownloads: true,
     },
   });
-  amplitude.add(sessionReplayPlugin({ sampleRate: 0.1, maskLevel: 'conservative' }));
+  amplitude.add(sessionReplayPlugin({ sampleRate: 0.1, privacyConfig: { defaultMaskLevel: 'conservative' } }));
+};
+
+const removeStoredData = () => {
+  const host = window.location.hostname;
+  const domains = ['', `; domain=${host}`, `; domain=.${host.split('.').slice(-2).join('.')}`];
+  document.cookie
+    .split(';')
+    .map(cookie => cookie.split('=')[0].trim())
+    .filter(name => name.startsWith('AMP'))
+    .forEach(name => domains.forEach(domain => {
+      document.cookie = `${name}=; max-age=0; path=/${domain}`;
+    }));
+  [localStorage, sessionStorage].forEach(storage =>
+    Object.keys(storage).filter(key => key.startsWith('AMP')).forEach(key => storage.removeItem(key)),
+  );
+};
+
+export const stopAmplitude = () => {
+  if (started) amplitude.setOptOut(true);
+  removeStoredData();
+  // The only reliable way to also end a running session recording.
+  if (started) window.location.reload();
 };
 
 const trackEvent = (eventName: string, eventProperties?: Record<string, unknown>) => {
+  if (!started) return;
   amplitude.track(eventName, eventProperties);
 };
 
