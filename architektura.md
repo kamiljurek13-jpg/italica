@@ -60,7 +60,6 @@ flowchart TD
 | **Doradca — nastroje** | `src/lib/anthropic.ts` | Nastrój → stałe polskie zapytanie → 3 produkty (nazwa pliku historyczna) |
 | **Doradca — rozmowa** | `src/lib/giftChat.ts` | Wywołanie `/api/chat` |
 | **API Chat** | `api/chat.ts` | Claude Haiku: odpowiedź, zapytanie po polsku, limit ceny; 30 wiadomości / IP / godz. |
-| **API Recommendations** | `api/recommendations.ts` | Starszy endpoint; **strona go już nie wywołuje**, ale nadal jest wdrażany |
 | **Zgoda** | `src/context/ConsentContext.tsx`, `src/components/ConsentBanner.tsx`, `src/lib/consent.ts` | Pop-up, zapis decyzji, „Ustawienia cookies” w stopce |
 | **Analityka** | `src/lib/analytics.ts`, `amplitude.ts`, `posthog.ts`, `browserData.ts` | Start i stop obu narzędzi, zdarzenia, usuwanie ich danych |
 | **Koszyk** | `src/context/CartContext.tsx` | React Context + localStorage; pusty w nowej sesji |
@@ -230,7 +229,6 @@ Supabase jest **wspólne dla produkcji i podglądu**: zmiana w bazie lub funkcji
 ## Otwarte sprawy / TODO
 
 - **Stare wyszukiwanie:** po sprawdzeniu produkcji usunąć kolumnę `products.embedding`, funkcję SQL `match_products` i Edge Function `embed`.
-- **`api/recommendations.ts`:** publiczny endpoint, z którego strona już nie korzysta, a który wywołuje Anthropic na koszt projektu. Do usunięcia.
 - **Limity kosztów:** limit w `/api/chat` jest liczony per IP i per instancja funkcji, a `embed-openai` nie ma żadnego. Pilnować limitów po stronie Anthropic i OpenAI.
 - **Opisowe zapytania:** wyszukiwarka radzi sobie z nimi słabiej niż z nazwanymi cechami, zwłaszcza po angielsku.
 - **Schemat bazy:** w repo jest tylko migracja wyszukiwania; tabela `products` i jej RLS nie mają migracji.
