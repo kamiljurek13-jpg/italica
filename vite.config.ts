@@ -54,7 +54,7 @@ export default defineConfig(({ mode }) => ({
       registerType: "autoUpdate",
       includeAssets: ["favicon.ico", "icons/*.png"],
       manifest: {
-        name: "Italica — Luxury Lingerie",
+        name: "Italica",
         short_name: "Italica",
         description: "Premium Italian lingerie crafted in Milano.",
         theme_color: "#000000",
