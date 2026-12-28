@@ -1,8 +1,17 @@
 # Architektura systemu — Italica
 
+Stan na 28 grudnia 2026.
+
 ## Przegląd systemu
 
-Italica to demostracyjny sklep e-commerce z bielizną luksusową (marka *Linea*). Produkty można znaleźć na dwa sposoby: przez wyszukiwanie semantyczne albo z Gift Helperem (nastrój lub rozmowa). Cały frontend działa jako Single Page Application (PWA) hostowane na Vercel. Dane produktowe przechowywane są w Supabase (PostgreSQL + pgvector), a analityka i sesje rejestrowane są w Amplitude.
+Italica to projekt edukacyjny do rozwijania konwersacyjnego wyszukiwania AI. Wygląda jak sklep z luksusową bielizną, ale niczego nie sprzedaje: koszyk i kasa to demonstracja, nie ma kont, płatności ani zapisywanych zamówień.
+
+Produkty można znaleźć na dwa sposoby: wyszukiwarką w nagłówku albo z Doradcą prezentów (przycisk nastroju lub rozmowa). Interfejs ma wersję polską i angielską (domyślnie polską).
+
+- **Frontend:** SPA (PWA) w React, hostowana na Vercel.
+- **Dane i wyszukiwanie:** Supabase (PostgreSQL + pgvector), wektory z OpenAI.
+- **Rozmowa:** Claude Haiku przez funkcję serverless na Vercel.
+- **Analityka:** Amplitude i PostHog, tylko po zgodzie użytkownika.
 
 ---
 
@@ -12,184 +21,217 @@ Italica to demostracyjny sklep e-commerce z bielizną luksusową (marka *Linea*)
 flowchart TD
     Browser["Przeglądarka (React SPA)"]
     Vercel["Vercel (hosting + CDN)\ndist/ — statyczny build PWA"]
-    APIRoute["Vercel Serverless Function\n/api/recommendations\nfallback Gift Helper"]
-    Anthropic["Anthropic API\nClaude Haiku 4.5\n(fallback rekomendacje)"]
-    EdgeFn["Supabase Edge Function\n/functions/v1/embed-openai\nDeno runtime"]
-    OpenAI["OpenAI API\ntext-embedding-3-small\n(1536-dim)"]
-    Supabase["Supabase (PostgreSQL)\nproducts + product_embeddings\nmatch_products_hybrid"]
-    Amplitude["Amplitude Analytics\n+ Session Replay"]
+    ChatAPI["Vercel Function\n/api/chat"]
+    Anthropic["Anthropic API\nclaude-haiku-5-5"]
+    EdgeFn["Supabase Edge Function\nembed-openai (Deno)"]
+    OpenAI["OpenAI API\ntext-embedding-3-small"]
+    DB["Supabase PostgreSQL\nproducts + product_embeddings\nmatch_products_hybrid"]
+    Storage["Supabase Storage\nbucket ItalicaImages"]
+    Amplitude["Amplitude (USA)\nzdarzenia"]
+    PostHog["PostHog (UE)\nzdarzenia, nagrania, AI observability"]
 
-    Browser --> Vercel
-    Browser -->|"POST {text}"| EdgeFn
+    Vercel -->|"pliki strony"| Browser
+    Browser -->|"wiadomości + język"| ChatAPI
+    ChatAPI --> Anthropic
+    ChatAPI -->|"reply, searchQuery, maxPrice"| Browser
+    Browser -->|"tekst zapytania"| EdgeFn
     EdgeFn --> OpenAI
-    OpenAI -->|"embedding 1536-dim"| EdgeFn
-    EdgeFn -->|"embedding"| Browser
-    Browser -->|"RPC match_products_hybrid"| Supabase
-    Supabase -->|"top-N produktów"| Browser
-    Browser -->|"fallback mood→rekomendacje"| APIRoute
-    APIRoute --> Anthropic
-    APIRoute --> Supabase
-    Anthropic -->|"wybrane ID produktów"| APIRoute
-    APIRoute -->|"rekomendacje"| Browser
-    Browser -->|"eventy analityczne"| Amplitude
+    EdgeFn -->|"wektor 1536"| Browser
+    Browser -->|"RPC: tekst + wektor + limit ceny"| DB
+    DB -->|"produkty"| Browser
+    Storage -->|"zdjęcia"| Browser
+    Browser -.->|"po zgodzie"| Amplitude
+    Browser -.->|"po zgodzie"| PostHog
+    ChatAPI -.->|"po zgodzie: model, tokeny, czas"| PostHog
 ```
 
 ---
 
 ## Komponenty
 
-| Komponent | Plik / ścieżka | Technologia | Odpowiedzialność |
-|---|---|---|---|
-| **SPA Frontend** | `src/` | React 18 + TypeScript + Vite, Tailwind, shadcn/ui | Renderowanie UI, routing, stan koszyka |
-| **Router** | `src/App.tsx` | react-router-dom v6 | Mapowanie URL na strony (12 ścieżek) |
-| **Semantic Search** | `src/hooks/useSemanticSearch.ts` | TanStack Query, fetch | Debounce 400 ms → Edge Function → `match_products_hybrid` RPC; min 3 znaki |
-| **Gift Helper (primary)** | `src/lib/anthropic.ts` | fetch, Supabase RPC | Nastrój → polskie zapytanie tekstowe → embed → `match_products_hybrid`; top 3 |
-| **Gift Helper UI** | `src/components/GiftHelper.tsx` | React | Wybór nastroju (sleepy/sexy/daily) → karty rekomendacji |
-| **API Chat** | `api/chat.ts` | Vercel Serverless, `@vercel/node` | Rozmowa w Gift Helperze: Claude Haiku odpowiada i układa zapytanie oraz limit ceny; rate limit 30 req/IP/godz. |
-| **API Recommendations** | `api/recommendations.ts` | Vercel Serverless, `@vercel/node` | Fallback: Anthropic Claude Haiku wybiera produkty z tabeli wg nastroju; rate limit 10 req/IP/godz. |
-| **Edge Function embed-openai** | `supabase/functions/embed-openai/index.ts` | Deno, OpenAI API | Przyjmuje tekst → `text-embedding-3-small` → wektor 1536-dim; akcja `backfill` przelicza brakujące produkty |
-| **Supabase Client** | `src/lib/supabase.ts` | `@supabase/supabase-js` | Singleton klienta; publishable key, tylko operacje dozwolone przez RLS |
-| **Produkty hook** | `src/hooks/useProducts.ts` | TanStack Query | Lista produktów + paginacja (24/strona) wg kategorii |
-| **Koszyk** | `src/context/CartContext.tsx` | React Context, localStorage | Stan koszyka; reset przy nowej sesji (sessionStorage sentinel) |
-| **Amplitude** | `src/lib/amplitude.ts` | `@amplitude/analytics-browser`, Session Replay plugin | Inicjalizacja, nazwane eventy |
-| **Skrypt seed** | `scripts/seed-products.ts` | tsx, Supabase SDK | Import produktów z datasetu Kaggle przez Claude Batch API → Supabase |
-| **Skrypt embeddings** | `scripts/generate-embeddings.ts` | tsx, fetch | Woła akcję `backfill`, aż każdy produkt ma wektor |
+| Komponent | Plik / ścieżka | Odpowiedzialność |
+|---|---|---|
+| **SPA** | `src/` | React 18, TypeScript, Vite, Tailwind, shadcn/ui |
+| **Router** | `src/App.tsx` | react-router-dom v6 |
+| **Języki PL/EN** | `src/context/LanguageContext.tsx` | Wybór języka, `t(pl, en)`; etykiety kategorii w `src/lib/categories.ts` |
+| **Wyszukiwarka w nagłówku** | `src/components/header/Navigation.tsx`, `src/hooks/useSemanticSearch.ts` | 400 ms debounce, od 3 znaków, 8 wyników |
+| **Wyszukiwanie w katalogu** | `src/lib/search.ts` | `embed-openai` → RPC `match_products_hybrid`; bez wektora same słowa kluczowe |
+| **Doradca — UI** | `src/components/GiftHelper.tsx` | Przyciski nastrojów i rozmowa |
+| **Doradca — nastroje** | `src/lib/anthropic.ts` | Nastrój → stałe polskie zapytanie → 3 produkty (nazwa pliku historyczna) |
+| **Doradca — rozmowa** | `src/lib/giftChat.ts` | Wywołanie `/api/chat` |
+| **API Chat** | `api/chat.ts` | Claude Haiku: odpowiedź, zapytanie po polsku, limit ceny; 30 wiadomości / IP / godz. |
+| **API Recommendations** | `api/recommendations.ts` | Starszy endpoint; **strona go już nie wywołuje**, ale nadal jest wdrażany |
+| **Zgoda** | `src/context/ConsentContext.tsx`, `src/components/ConsentBanner.tsx`, `src/lib/consent.ts` | Pop-up, zapis decyzji, „Ustawienia cookies” w stopce |
+| **Analityka** | `src/lib/analytics.ts`, `amplitude.ts`, `posthog.ts`, `browserData.ts` | Start i stop obu narzędzi, zdarzenia, usuwanie ich danych |
+| **Koszyk** | `src/context/CartContext.tsx` | React Context + localStorage; pusty w nowej sesji |
+| **Produkty** | `src/hooks/useProducts.ts` | TanStack Query; 24 na stronę w kategorii |
+| **Strony prawne** | `src/pages/PrivacyPolicy.tsx`, `TermsOfService.tsx`, `src/components/LegalPage.tsx` | Polityka prywatności i regulamin, PL i EN |
 
 ---
 
-## Źródła danych
+## Dane
 
 ### Supabase — PostgreSQL + pgvector
 
-Tabela `products` (schemat ustalony empirycznie z kodu):
+Tabela `products` (1026 rekordów):
 
 | Kolumna | Typ | Rola |
 |---|---|---|
 | `id` | uuid | klucz główny |
-| `name` | text | nazwa produktu |
+| `name`, `description` | text | po polsku |
 | `category` | text | `biustonosze \| majtki \| zestawy \| piżamy` |
 | `price` | numeric | cena w PLN |
-| `description` | text | opis (źródło do embeddingu) |
-| `image_url` | text | URL obrazka (Supabase Storage `ItalicaImages` [do weryfikacji]) |
+| `image_url` | text | zdjęcie w Supabase Storage (`ItalicaImages`, publiczny bucket) |
 | `color` | text\|null | kolor |
-| `mood` | text[] | `sleepy \| sexy \| daily` — tablica nastrojów |
-| `sku` | text\|null | numer SKU |
-| `rating` | numeric\|null | ocena (backfill skryptem) |
-| `family` | text\|null | rodzina/kolekcja produktu |
-| `details` | jsonb\|null | lista `{label, value}` — specyfikacja |
-| `reviews` | jsonb\|null | lista `{author, rating, text}` |
-| `embedding` | vector(384) | poprzedni wektor gte-small; do usunięcia po wdrożeniu nowej wyszukiwarki na produkcję |
-| `created_at` | timestamptz | czas insertu |
+| `mood` | text[] | `sleepy \| sexy \| daily` |
+| `sku`, `family` | text\|null | numer i linia produktu |
+| `rating` | numeric\|null | ocena |
+| `details`, `reviews` | jsonb\|null | specyfikacja i opinie |
+| `embedding` | vector(384) | poprzedni wektor `gte-small`, do usunięcia (patrz TODO) |
+| `created_at` | timestamptz | czas dodania |
 
-**Tabela `product_embeddings`** — `product_id`, `embedding vector(1536)` (OpenAI).
+Tabela `product_embeddings`: `product_id`, `embedding vector(1536)`, `updated_at`; wektor ma każdy produkt.
 
-**Funkcja SQL `match_products_hybrid`** — słownik PL/EN dla konkretnych cech (rodzaj, materiał, krój) plus cosine similarity; bez wektora zapytania szuka po samych słowach kluczowych.
+Na obu tabelach jest włączone RLS z jedną polityką: publiczny odczyt.
 
-**Rozmiar danych**: ~1 000 produktów (z datasetu Kaggle, wzbogaconych przez Claude Batch API).
+**Pochodzenie danych:** zbiór z Kaggle z ofertą Victoria's Secret. Polskie nazwy, opisy i ceny wygenerował na tej podstawie Claude. Projekt nie jest powiązany z marką.
 
-### localStorage / sessionStorage (przeglądarka)
+### Przeglądarka
 
 | Klucz | Magazyn | Zawartość |
 |---|---|---|
-| `italica-cart` | localStorage | Koszyk (serializowany JSON) |
-| `italica-session` | sessionStorage | Sentinel nowej sesji; reset koszyka przy nowym oknie |
+| `italica-cart` | localStorage | Koszyk |
+| `italica-session` | sessionStorage | Znacznik sesji (reset koszyka) |
+| `italica_lang` | localStorage | Język |
+| `italica_consent_v2` | localStorage | Decyzja o analityce |
+| `italica_gift_chat` | sessionStorage | Rozmowa z Doradcą |
+| `AMP*`, `ph_*` | cookies / storage | Amplitude i PostHog, tylko po zgodzie |
 
 ---
 
-## Integracje i połączenia
+## Wyszukiwanie
 
-| Integracja | Kierunek | Uwierzytelnianie | Uwagi |
-|---|---|---|---|
-| **Supabase REST API** | Frontend → Supabase | Publishable key (`VITE_SUPABASE_PUBLISHABLE_KEY`); RLS po stronie DB | Odczyt produktów, RPC `match_products_hybrid` |
-| **Supabase Edge Function `/embed-openai`** | Frontend → Supabase → OpenAI | Bearer publishable key; `OPENAI_API_KEY` w sekretach Supabase | Przekształcanie tekstu w wektor 1536-dim |
-| **Supabase** (skrypty) | Lokalny skrypt → Supabase | Secret key (`VITE_SUPABASE_SECRET_KEY`) — TYLKO lokalnie, nie w bundlu | Seed, embeddingi |
-| **Anthropic API** | Vercel API Route → Anthropic | `ANTHROPIC_API_KEY` (env Vercel, nigdy w kliencie) | Fallback rekomendacje Gift Helper; model: `claude-haiku-4-5-20251001` |
-| **Amplitude Analytics** | Frontend → Amplitude | `VITE_AMPLITUDE_API_KEY` (publiczny, w bundlu) | Eventy + Session Replay (100% próbkowanie, maska conservative) |
+`match_products_hybrid` łączy dwa sygnały:
+
+1. **Słownik PL/EN** dla konkretnych cech (rodzaj, materiał, krój): punkty za trafienie w nazwie, kategorii, opisie lub specyfikacji.
+2. **Podobieństwo wektorów** (cosine) z `text-embedding-3-small`.
+
+Produkt trafia do wyników, gdy ma punkty ze słownika albo podobieństwo powyżej 0,2; sortowanie po sumie obu. Limit ceny filtruje wyniki, **sortowania po cenie nie ma**, nie ma też filtra po kolorze ani rozmiarze.
+
+```
+Zapytanie (≥3 znaki)
+  → POST /functions/v1/embed-openai {text}   (tekst przycinany do 500 znaków)
+  → RPC match_products_hybrid(query_text, query_embedding, match_count, max_price)
+  → wyniki
+```
 
 ---
 
-## Przepływ danych
+## Doradca prezentów
 
-### Wyszukiwanie semantyczne
+**Przycisk nastroju** (bez Anthropic): stałe zapytanie dla `sleepy` / `sexy` / `daily` → wyszukiwanie w katalogu → 3 produkty. Gdy się nie uda albo nic nie wróci, filtr po kolumnie `mood`.
 
-```
-Użytkownik wpisuje zapytanie (≥3 znaki)
-  → 400 ms debounce (useSemanticSearch)
-  → POST /functions/v1/embed-openai  {text: zapytanie}
-    → OpenAI text-embedding-3-small → wektor 1536-dim
-  ← {embedding: number[1536]}
-  → Supabase RPC match_products_hybrid(tekst, embedding, count=8)
-  ← top 8 produktów (słowa kluczowe + cosine similarity)
-  → wyświetlenie wyników + trackSearchQueryEntered(query, count)
-  → kliknięcie produktu → trackProductViewed + trackTimeToFirstProduct
-```
-
-### Gift Helper
+**Rozmowa:**
 
 ```
-Użytkownik klika ikonę Gift Helper
-  → strona /gift-helper
-  → wybór nastroju (sleepy / sexy / daily)
-    → trackGiftHelperMoodClick(mood)
-  → lib/anthropic.ts: nastrój → polskie zapytanie tekstowe
-  → POST /functions/v1/embed-openai  {text: zapytanie PL}
-    → OpenAI → wektor 1536-dim
-  → Supabase RPC match_products_hybrid(tekst, embedding, count=3)
-  ← [w razie błędu sieciowego fallback 1: filtr mood w tabeli products]
-  ← [w razie błędu fallback 2: POST /api/recommendations → Claude Haiku → wybór ID]
-  → wyświetlenie rekomendacji + trackGiftHelperRecommendation
-  → kliknięcie produktu → trackProductViewed + trackTimeToFirstProduct
+Wiadomość
+  → POST /api/chat {messages, lang}          (maks. 20 wiadomości, 500 znaków od klienta)
+    → claude-haiku-5-5, structured output, effort low
+  ← {reply, searchQuery, maxPrice}
+  → gdy searchQuery niepuste: wyszukiwanie w katalogu, 3 produkty
 ```
 
-### Przepływ analityczny
+Doradca nie widzi katalogu. Nazwy i ceny pokazanych produktów wracają do niego w historii rozmowy.
 
-```
-Każde zdarzenie → Amplitude.track(eventName, props)
-                → Amplitude Session Replay (nagranie kliku/scrolla)
-```
+---
 
-## Routing aplikacji
+## Analityka i zgoda
 
-| Ścieżka | Komponent | Uwagi |
+Przed zgodą i po odmowie żadne z narzędzi nie jest uruchamiane. Wycofanie zgody zatrzymuje je, usuwa ich dane z przeglądarki i przeładowuje stronę.
+
+| Narzędzie | Co dostaje |
+|---|---|
+| **Amplitude** | Wszystkie zdarzenia: nawigacja, wyszukiwarka (z treścią zapytania), produkty, koszyk, udawane zamówienia, Doradca (bez treści czatu) |
+| **PostHog (UE)** | Zdarzenia Doradcy, produktów i koszyka, odsłony, nagrania sesji (z zamaskowanymi tekstami i polami), `$ai_generation` z `/api/chat` (model, tokeny, czas, błąd; bez treści) |
+
+Autocapture w PostHogu jest wyłączone. Serwer zapisuje `$ai_generation` tylko wtedy, gdy przeglądarka przysłała identyfikatory PostHoga, czyli po zgodzie.
+
+---
+
+## Jakość: evals i pomiary
+
+| Co | Jak uruchomić | Uwagi |
 |---|---|---|
-| `/` | `Index` | Strona główna: hero, karuzele, edytoriale |
-| `/category/:category` | `Category` | Siatka produktów; paginacja 24/str; filtr wg kategorii |
-| `/product/:productId` | `ProductDetail` | Galeria, opis, szczegóły, recenzje |
-| `/checkout` | `Checkout` | Formularz zamówienia (brak integracji płatności) |
-| `/gift-helper` | `GiftHelperPage` | UI wyboru nastroju + rekomendacje |
-| `/about/our-story` … | `OurStory` itd. | Strony informacyjne o marce |
-| `/privacy-policy` | `PrivacyPolicy` | Polityka prywatności |
-| `/terms-of-service` | `TermsOfService` | Regulamin |
+| **Evals Doradcy** | `npm run eval` | 10 syntetycznych rozmów, sędzia `claude-opus-5-6`; wyniki w PostHogu (Evaluations → Offline evals). Szczegóły: `evals/README.md` |
+| **Jakość wyszukiwarki** | `npx tsx scripts/eval-search.ts` | Zestaw z `scripts/search-cases.ts`, tylko odczyt |
+
+Evals uruchamia się ręcznie, lokalnie; nie ma CI.
+
+---
+
+## Skrypty danych
+
+| Skrypt | Rola |
+|---|---|
+| `scripts/seed-products.ts` | Import z datasetu Kaggle przez Claude Batch API (**czyści tabelę `products`**) |
+| `scripts/generate-details.ts` | Specyfikacje i opinie produktów |
+| `scripts/backfill-rating-family.ts` | Oceny i linie produktów |
+| `scripts/migrate-images.ts` | Przeniesienie zdjęć do Supabase Storage |
+| `scripts/generate-embeddings.ts` | Dopisuje brakujące wektory przez `embed-openai` |
+
+---
+
+## Routing
+
+| Ścieżka | Komponent |
+|---|---|
+| `/` | `Index` |
+| `/category/:category` | `Category` |
+| `/product/:productId` | `ProductDetail` |
+| `/checkout` | `Checkout` (demonstracja, nic nie wysyła) |
+| `/gift-helper` | `GiftHelperPage` |
+| `/about/our-story`, `/about/sustainability`, `/about/size-guide`, `/about/customer-care`, `/about/store-locator` | strony informacyjne |
+| `/privacy-policy`, `/terms-of-service` | strony prawne |
+| `*` | `NotFound` |
+
+`vercel.json` przekierowuje wszystko poza `/api/` na `index.html`, więc linki do podstron działają.
 
 ---
 
 ## Zmienne środowiskowe
 
-| Zmienna | Gdzie używana | Rola |
+| Zmienna | Gdzie | Rola |
 |---|---|---|
-| `VITE_AMPLITUDE_API_KEY` | Frontend (bundle) | Klucz projektu Amplitude |
-| `VITE_SUPABASE_URL` | Frontend + skrypty | URL projektu Supabase |
-| `VITE_SUPABASE_PUBLISHABLE_KEY` | Frontend (bundle) | Publishable key Supabase (publiczny, RLS chroni dane) |
-| `ANTHROPIC_API_KEY` | Vercel backend only | Klucz Anthropic dla `/api/chat` i `/api/recommendations` |
-| `VITE_SUPABASE_SECRET_KEY` | Skrypty lokalne only | Secret key; **nigdy nie trafia do bundlu** |
+| `VITE_SUPABASE_URL` | przeglądarka, funkcje, skrypty | URL projektu |
+| `VITE_SUPABASE_PUBLISHABLE_KEY` | przeglądarka, funkcje, skrypty | Klucz publiczny |
+| `VITE_AMPLITUDE_API_KEY` | przeglądarka | Amplitude |
+| `VITE_PUBLIC_POSTHOG_KEY`, `VITE_PUBLIC_POSTHOG_HOST` | przeglądarka, `/api/chat` | PostHog (publiczny token) |
+| `ANTHROPIC_API_KEY` | funkcje Vercel, skrypty, evals | Claude |
+| `OPENAI_API_KEY` | sekrety Edge Functions w Supabase | Wektory |
+| `POSTHOG_PROJECT_SECRET_API_KEY` | tylko `.env.local` | Wysyłka wyników evals |
+| `VITE_SUPABASE_SECRET_KEY` | tylko skrypty lokalne | Zapis do bazy; nie może trafić do bundla |
+
+Lokalnie zmienne są w `.env.local` (poza gitem), wzór w `.env.example`. W `npm run dev` funkcję `/api/chat` obsługuje Vite (`vite.config.ts`).
 
 ---
 
-## Hosting i deployment
+## Hosting i wdrażanie
 
-| Warstwa | Platforma | Sposób uruchomienia |
+| Warstwa | Platforma | Wdrażanie |
 |---|---|---|
-| Frontend (SPA) | Vercel | `npm run build` → `dist/`; auto-deploy z brancha `main` przez GitHub |
-| Serverless API | Vercel Functions | `api/recommendations.ts`; deploy razem z frontendem |
-| Edge Function embed-openai | Supabase (Deno) | `supabase/functions/embed-openai/`; deploy przez Supabase CLI lub connector |
-| Baza danych | Supabase (managed PostgreSQL) | Managed service; bez samodzielnego hostingu |
+| SPA i `api/` | Vercel | Automatycznie z GitHuba: `main` → produkcja, `sandbox` → podgląd |
+| Edge Functions | Supabase | Ręcznie (CLI lub connector) |
+| Baza i Storage | Supabase | Migracje w `supabase/migrations/` |
+
+Supabase jest **wspólne dla produkcji i podglądu**: zmiana w bazie lub funkcji działa od razu na żywej stronie.
 
 ---
 
-## Otwarte pytania / TODO
+## Otwarte sprawy / TODO
 
-- **Supabase Storage**: w kodzie są referencje do URL-i obrazków w `image_url`, ale bucket `ItalicaImages` (z memory) nie jest weryfikowany przez Edge Function ani RLS — [do weryfikacji czy bucket jest publiczny].
-- **Checkout bez płatności**: `Checkout.tsx` nie integruje żadnej bramki płatniczej; `Order Completed` jest trackowane, ale zamówienie nie jest persystowane w bazie.
-- **RLS**: brak widocznych polityk RLS w repozytorium (nie ma migracji SQL w repo) — polityki muszą być skonfigurowane bezpośrednio w panelu Supabase.
-- **Session Replay 100%**: `sampleRate: 1` w `amplitude.ts` oznacza nagrywanie wszystkich sesji — przy wzroście ruchu może przekroczyć limity planu Amplitude.
-- **OpenAI**: wyszukiwanie zużywa środki na koncie; funkcja `embed-openai` jest publiczna i przycina tekst do 500 znaków.
+- **Stare wyszukiwanie:** po sprawdzeniu produkcji usunąć kolumnę `products.embedding`, funkcję SQL `match_products` i Edge Function `embed`.
+- **`api/recommendations.ts`:** publiczny endpoint, z którego strona już nie korzysta, a który wywołuje Anthropic na koszt projektu. Do usunięcia.
+- **Limity kosztów:** limit w `/api/chat` jest liczony per IP i per instancja funkcji, a `embed-openai` nie ma żadnego. Pilnować limitów po stronie Anthropic i OpenAI.
+- **Opisowe zapytania:** wyszukiwarka radzi sobie z nimi słabiej niż z nazwanymi cechami, zwłaszcza po angielsku.
+- **Schemat bazy:** w repo jest tylko migracja wyszukiwania; tabela `products` i jej RLS nie mają migracji.
+- **Analityka wyszukiwarki:** może zapisać „0 wyników”, zanim wyniki zdążą przyjść.
