@@ -5,6 +5,9 @@ const ext = (href: string, label: string) => (
   <a href={href} target="_blank" rel="noreferrer">{label}</a>
 );
 
+const CONTACT = "camilus2137@gmail.com";
+const contactLink = <a href={`mailto:${CONTACT}`}>{CONTACT}</a>;
+
 const POLICIES = (
   <ul>
     <li>{ext("https://www.anthropic.com/legal/privacy", "Anthropic")}</li>
@@ -19,6 +22,15 @@ const PL: LegalSection[] = [
   {
     heading: "W skrócie",
     body: <p>Italica to projekt edukacyjny. <strong>Niczego nie sprzedaję.</strong> Nie ma kont, logowania, zamówień ani płatności. Strona korzysta z AI firmy Anthropic, a za Twoją zgodą zbiera dane o tym, jak jest używana.</p>,
+  },
+  {
+    heading: "Administrator danych i kontakt",
+    body: (
+      <>
+        <p>Administratorem danych jestem ja, Kamil Jurek, autor tego projektu. W sprawach dotyczących danych napisz na {contactLink}.</p>
+        <p>Możesz poprosić o dostęp do swoich danych, ich poprawienie, usunięcie lub ograniczenie przetwarzania. Możesz też złożyć skargę do Prezesa Urzędu Ochrony Danych Osobowych.</p>
+      </>
+    ),
   },
   {
     heading: "Doradca prezentów i AI od Anthropic",
@@ -77,6 +89,15 @@ const EN: LegalSection[] = [
   {
     heading: "In short",
     body: <p>Italica is an educational project. <strong>I do not sell anything.</strong> There are no accounts, sign-in, orders or payments. The site uses AI from Anthropic and, with your consent, collects data about how it is used.</p>,
+  },
+  {
+    heading: "Data controller and contact",
+    body: (
+      <>
+        <p>I, Kamil Jurek, the author of this project, am the data controller. For anything about your data, write to {contactLink}.</p>
+        <p>You can ask to access, correct or delete your data, or to restrict its processing. You can also lodge a complaint with the President of the Personal Data Protection Office in Poland.</p>
+      </>
+    ),
   },
   {
     heading: "Gift Advisor and Anthropic's AI",
